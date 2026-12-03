@@ -1,4 +1,4 @@
-import amqplib, { Channel, ChannelModel } from "amqplib";
+import amqplib, { Channel, ChannelModel, ConfirmChannel, Options } from "amqplib";
 import { config } from "./../config/env.config";
 import { logger } from "../utils/logger";
 import { Gauge, Counter } from "prom-client";
@@ -29,6 +29,7 @@ export enum ExchangeName {
  */
 const DLX_EXCHANGE = "dead-letter.events";
 const DLQ_NAME = "dead-letter.queue";
+const retryQueueName = (queue: string): string => `${queue}.retry`;
 
 /** Delivery attempts before we give up and route a message to the DLQ instead of requeueing. */
 const MAX_DELIVERY_ATTEMPTS = 5;
@@ -40,35 +41,6 @@ export interface QueueMessage<T = unknown> {
   payload: T;
   timestamp: string;
   correlationId?: string;
-}
-
-/**
- * Simple async mutex — serializes concurrent publish calls on the same channel.
- * Prevents AMQP frame interleaving when multiple messages are published
- * concurrently through a single channel (root cause of the "last message missing" bug).
- */
-class PublishMutex {
-  private queue: Array<() => void> = [];
-  private locked = false;
-
-  async acquire(): Promise<void> {
-    if (!this.locked) {
-      this.locked = true;
-      return;
-    }
-    return new Promise<void>((resolve) => {
-      this.queue.push(resolve);
-    });
-  }
-
-  release(): void {
-    const next = this.queue.shift();
-    if (next) {
-      next();
-    } else {
-      this.locked = false;
-    }
-  }
 }
 
 const envMs = (name: string, fallback: number): number => {
@@ -84,16 +56,10 @@ export class MessageQueueService {
   private closing = false;
   private reconnecting = false;
   private reconnectedHandlers: ReconnectedHandler[] = [];
-  private publishChannel: Channel | null = null;
+  private publishChannel: ConfirmChannel | null = null;
   private reconnectTimeout: NodeJS.Timeout | null = null;
   private isConnecting = false;
   private topologyReady = false;
-
-  /**
-   * FIX: Serialize concurrent publishes to prevent AMQP frame interleaving.
-   * Root cause of "last message in burst not delivered" bug.
-   */
-  private publishMutex = new PublishMutex();
 
   async connect(): Promise<void> {
     if (this.isConnecting || this.connection) return;
@@ -104,7 +70,7 @@ export class MessageQueueService {
       if (!url) throw new Error("RABBITMQ_URL is not set");
 
       this.connection = await amqplib.connect(url);
-      this.publishChannel = await this.connection.createChannel();
+      this.publishChannel = await this.connection.createConfirmChannel();
 
       await this.setupExchangesAndQueues(this.publishChannel);
       this.topologyReady = true;
@@ -179,9 +145,18 @@ export class MessageQueueService {
    * listener (có thể làm sập process). Channel publish chết riêng lẻ (kết nối
    * vẫn sống) được tạo lại tại chỗ thay vì để publish() thất bại mãi.
    */
-  private watchPublishChannel(ch: Channel): void {
+  private watchPublishChannel(ch: ConfirmChannel): void {
     ch.on("error", (err) => {
       console.error("[MQ] publish channel error:", err);
+    });
+    // mandatory=true: message không route được tới queue nào sẽ bị broker trả lại.
+    // Topology đã bind đủ nên hiếm khi xảy ra; nếu có thì phải thấy được ngay.
+    ch.on("return", (msg) => {
+      mqPublish.inc({ result: "unroutable" });
+      logger.error("[MQ] message returned (unroutable)", {
+        exchange: msg.fields.exchange,
+        routingKey: msg.fields.routingKey,
+      });
     });
     ch.on("close", () => {
       if (this.publishChannel !== ch || this.closing) return;
@@ -189,7 +164,7 @@ export class MessageQueueService {
       const conn = this.connection;
       if (!conn) return; // mất cả kết nối: reconnect() lo
       conn
-        .createChannel()
+        .createConfirmChannel()
         .then((fresh) => {
           if (this.connection !== conn) return void fresh.close().catch(() => undefined);
           this.publishChannel = fresh;
@@ -236,6 +211,24 @@ export class MessageQueueService {
       arguments: { "x-message-ttl": DLQ_TTL },
     });
     await ch.bindQueue(DLQ_NAME, DLX_EXCHANGE, "");
+
+    // Retry queue: message lỗi được chuyển vào đây, nằm đủ MQ_RETRY_DELAY_MS rồi
+    // tự dead-letter (default exchange) về lại queue gốc. Bền vững (broker giữ),
+    // khác với setTimeout trong RAM: process crash giữa chừng không mất message.
+    const retryDelayMs = envMs("MQ_RETRY_DELAY_MS", 5000);
+    await Promise.all(
+      [QueueName.GROUP_MESSAGE, QueueName.GROUP_NOTIFICATION, QueueName.CHAT_MESSAGE].map(
+        (q) =>
+          ch.assertQueue(retryQueueName(q), {
+            durable: true,
+            arguments: {
+              "x-message-ttl": retryDelayMs,
+              "x-dead-letter-exchange": "",
+              "x-dead-letter-routing-key": q,
+            },
+          })
+      )
+    );
 
     const liveQueueArgs = {
       "x-message-ttl": TTL,
@@ -336,59 +329,86 @@ export class MessageQueueService {
   }
 
   /**
-   * FIX: Serialize publishes through mutex to prevent frame interleaving.
-   * Also log when publish returns false (channel buffer full) instead of silently dropping.
+   * Publish có XÁC NHẬN của broker (publisher confirms): chỉ trả true khi RabbitMQ
+   * đã ack message (và với queue durable + persistent thì đã ghi bền). Outbox relay
+   * dựa vào giá trị này để quyết định `markPublished` — trước đây `true` chỉ có
+   * nghĩa là "đã vào buffer của client", broker chết lúc đó là mất event.
+   *
+   * Lưu ý: nack/timeout xác nhận → false → relay retry → có thể trùng message,
+   * nên consumer phải idempotent (đã có message.id để FE dedupe).
    */
   async publish<T>(
     exchange: ExchangeName,
     routingKey: string,
     payload: T
   ): Promise<boolean> {
-    if (!this.publishChannel) {
-      console.warn(
-        "[MQ] publish channel not ready, message dropped:",
-        routingKey
-      );
+    const message: QueueMessage<T> = {
+      type: routingKey,
+      payload,
+      timestamp: new Date().toISOString(),
+    };
+    return this.publishConfirmed(
+      (ch, cb) =>
+        ch.publish(
+          exchange,
+          routingKey,
+          Buffer.from(JSON.stringify(message)),
+          { persistent: true, contentType: "application/json", mandatory: true },
+          cb
+        ),
+      routingKey
+    );
+  }
+
+  /** Gửi thẳng vào 1 queue (dùng cho retry) và chờ broker xác nhận. */
+  private sendToQueueConfirmed(
+    queue: string,
+    content: Buffer,
+    options: Options.Publish
+  ): Promise<boolean> {
+    return this.publishConfirmed(
+      (ch, cb) => ch.sendToQueue(queue, content, options, cb),
+      queue
+    );
+  }
+
+  private publishConfirmed(
+    send: (ch: ConfirmChannel, cb: (err: unknown) => void) => unknown,
+    label: string
+  ): Promise<boolean> {
+    const ch = this.publishChannel;
+    if (!ch) {
+      logger.warn(`[MQ] publish channel not ready: ${label}`);
       mqPublish.inc({ result: "not_ready" });
-      return false;
+      return Promise.resolve(false);
     }
+    const timeoutMs = envMs("MQ_CONFIRM_TIMEOUT_MS", 5000);
 
-    await this.publishMutex.acquire();
-    try {
-      const message: QueueMessage<T> = {
-        type: routingKey,
-        payload,
-        timestamp: new Date().toISOString(),
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (ok: boolean, result: string, error?: unknown) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        mqPublish.inc({ result });
+        if (error) {
+          logger.error(`[MQ] publish failed: ${label}`, {
+            error: error instanceof Error ? error.message : String(error),
+          });
+          captureError(error);
+        }
+        resolve(ok);
       };
-
-      const ok = this.publishChannel.publish(
-        exchange,
-        routingKey,
-        Buffer.from(JSON.stringify(message)),
-        { persistent: true, contentType: "application/json" }
+      const timer = setTimeout(
+        () => finish(false, "confirm_timeout", new Error("publisher confirm timeout")),
+        timeoutMs
       );
-
-      if (!ok) {
-        // Channel write buffer full — drain event will fire when ready
-        // For now log so we can detect backpressure issues
-        console.warn(
-          `[MQ] publish returned false for ${routingKey} — channel buffer full`
-        );
-        mqPublish.inc({ result: "backpressure" });
-      } else {
-        console.log(`[MQ] published ${routingKey} OK`);
-        mqPublish.inc({ result: "ok" });
+      try {
+        send(ch, (err) => (err ? finish(false, "nack", err) : finish(true, "ok")));
+      } catch (error) {
+        finish(false, "error", error);
       }
-
-      return ok;
-    } catch (error) {
-      console.error("[MQ] publish error:", error);
-      mqPublish.inc({ result: "error" });
-      captureError(error);
-      return false;
-    } finally {
-      this.publishMutex.release();
-    }
+    });
   }
 
   /**
@@ -424,9 +444,8 @@ export class MessageQueueService {
           attempts,
         });
 
-        if (attempts >= MAX_DELIVERY_ATTEMPTS || !this.publishChannel) {
-          // Hết lượt (hoặc không còn kênh để publish lại): requeue=false →
-          // RabbitMQ chuyển sang DLQ theo x-dead-letter-exchange.
+        if (attempts >= MAX_DELIVERY_ATTEMPTS) {
+          // Hết lượt: requeue=false → RabbitMQ chuyển sang DLQ theo x-dead-letter-exchange.
           logger.error(
             `[MQ] ${queue} message exceeded ${MAX_DELIVERY_ATTEMPTS} attempts, routing to DLQ`
           );
@@ -434,18 +453,25 @@ export class MessageQueueService {
           captureError(error);
           ch.nack(msg, false, false);
         } else {
-          mqMessages.inc({ queue, result: "retry" });
-          ch.ack(msg); // gỡ khỏi hàng đợi chính…
-          setTimeout(
-            () => {
-              // …rồi publish lại sau backoff, kèm bộ đếm mới.
-              this.publishChannel?.sendToQueue(queue, msg.content, {
-                ...msg.properties,
-                headers: { ...msg.properties.headers, [ATTEMPT_HEADER]: attempts },
-              });
-            },
-            Math.min(1000 * 2 ** attempts, 30_000)
+          // Chuyển sang retry queue (có xác nhận của broker) RỒI MỚI ack bản gốc:
+          // crash giữa 2 bước chỉ gây trùng, không bao giờ mất message.
+          const parked = await this.sendToQueueConfirmed(
+            retryQueueName(queue),
+            msg.content,
+            {
+              persistent: true,
+              contentType: msg.properties.contentType,
+              headers: { ...msg.properties.headers, [ATTEMPT_HEADER]: attempts },
+            }
           );
+          if (parked) {
+            mqMessages.inc({ queue, result: "retry" });
+            ch.ack(msg);
+          } else {
+            // Không gửi được vào retry queue (MQ đang chập chờn): trả lại queue gốc.
+            mqMessages.inc({ queue, result: "retry_requeued" });
+            ch.nack(msg, false, true);
+          }
         }
       } finally {
         stop();

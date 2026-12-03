@@ -10,7 +10,16 @@ class RedisConnection {
       this.instance = new Redis(config.redis.url, {
         maxRetriesPerRequest: 3,
         retryStrategy: (times) => Math.min(times * 200, 2000),
-        ...(config.redis.url.startsWith("rediss://") ? { tls: { rejectUnauthorized: false } } : {}),
+        // rediss:// → TLS. REDIS_TLS_REJECT_UNAUTHORIZED=true để xác thực chứng chỉ
+        // (khuyên dùng với nhà cung cấp có CA công khai); mặc định giữ hành vi cũ.
+        ...(config.redis.url.startsWith("rediss://")
+          ? {
+              tls: {
+                rejectUnauthorized:
+                  process.env.REDIS_TLS_REJECT_UNAUTHORIZED === "true",
+              },
+            }
+          : {}),
       });
 
       this.instance.on("connect", () => console.log("[redis] connected"));

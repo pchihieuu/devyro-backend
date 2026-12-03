@@ -9,8 +9,14 @@ const amqplib = require("amqplib");
 
 const fakeChannel = () => {
   const ch: any = new EventEmitter();
-  ch.publish = () => true;
-  ch.sendToQueue = () => true;
+  // ConfirmChannel: publish nhận callback xác nhận của broker (arg cuối).
+  const confirmLast = (...args: unknown[]) => {
+    const cb = args[args.length - 1];
+    if (typeof cb === "function") (cb as (e: unknown) => void)(null);
+    return true;
+  };
+  ch.publish = confirmLast;
+  ch.sendToQueue = confirmLast;
   ch.close = async () => {
     ch.emit("close");
   };
@@ -30,6 +36,7 @@ const fakeConnection = () => {
     conn.channels.push(ch);
     return ch;
   };
+  conn.createConfirmChannel = conn.createChannel;
   conn.close = async () => {
     conn.emit("close");
   };

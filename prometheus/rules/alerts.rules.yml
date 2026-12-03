@@ -262,7 +262,7 @@ groups:
           runbook_url: "docs/observability.md#mqreconnectstorm"
 
       - alert: MqPublishFailures
-        expr: sum(rate(jobportal_mq_publish_total{result=~"error|not_ready|backpressure"}[5m])) > 0
+        expr: sum(rate(jobportal_mq_publish_total{result=~"error|not_ready|backpressure|nack|confirm_timeout|unroutable"}[5m])) > 0
         for: 5m
         labels: { severity: warning, area: queue }
         annotations:

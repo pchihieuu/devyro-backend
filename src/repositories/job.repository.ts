@@ -196,8 +196,9 @@ export class JobRepository {
   ): Promise<[Job[], number]> {
     const qb = this.repo
       .createQueryBuilder("job")
-      .leftJoinAndSelect("job.company", "company")
-      .leftJoinAndSelect("company.employer", "employer")
+      // Chỉ join company (đủ cho card danh sách). Bản cũ còn join thêm
+      // company.employer rồi .select() không lấy cột nào của nó → join users vô ích.
+      .leftJoin("job.company", "company")
       .select([
         "job",
         "company.id",

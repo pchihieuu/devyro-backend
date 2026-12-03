@@ -19,11 +19,9 @@ const getDeviceInfo = (req: Request): string => {
  * Get IP address from request
  */
 const getIpAddress = (req: Request): string => {
-  return (
-    (req.headers["x-forwarded-for"] as string)?.split(",")[0] ||
-    req.socket.remoteAddress ||
-    "Unknown IP"
-  );
+  // req.ip đã được Express xử lý theo `trust proxy`; không đọc thẳng
+  // X-Forwarded-For vì client tự đặt được giá trị đó.
+  return req.ip || req.socket.remoteAddress || "Unknown IP";
 };
 
 /**

@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Build
+        run: npm run build
       - name: OpenAPI contract
         run: |
           npm run openapi:generate
@@ -38,3 +40,47 @@ jobs:
           docker run --rm --entrypoint amtool -v "$PWD/alertmanager:/etc/alertmanager:ro" prom/alertmanager:v0.27.0 check-config /etc/alertmanager/alertmanager.yml
       - name: Validate OTel Collector config
         run: docker run --rm -v "$PWD/otel:/c:ro" otel/opentelemetry-collector-contrib:0.111.0 validate --config=/c/otel-collector.yml
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks quét cả lịch sử
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Dependency audit (production deps, high+)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --target production -t devyro-api:ci .
+      - name: Scan image (HIGH/CRITICAL có bản vá)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: devyro-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Validate production compose
+        run: |
+          cp .env.example .env.prod
+          docker compose --env-file .env.prod -f docker-compose.prod.yml config --quiet
+        env:
+          REDIS_PASSWORD: ci
+          RABBITMQ_USER: ci
+          RABBITMQ_PASSWORD: ci
+          METRICS_TOKEN: ci
+          DB_USERNAME: ci
+          DB_PASSWORD: ci
+          DB_DATABASE: ci

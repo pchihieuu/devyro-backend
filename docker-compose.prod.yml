@@ -1,0 +1,285 @@
+# Production stack.
+#   cp .env.prod.example .env.prod   (điền secret thật, KHÔNG commit)
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml build api
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm migrate   # migration, 1 lần/lần deploy
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d              # api + redis + rabbitmq
+#   ... --profile local-db up -d        # thêm Postgres trong Docker (bỏ qua nếu dùng DB managed)
+#   ... --profile monitoring up -d      # thêm Prometheus/Grafana/Alertmanager/Tempo/exporters
+#
+# Nguyên tắc: kho dữ liệu và công cụ giám sát KHÔNG publish ra internet. Chỉ API
+# (qua reverse proxy/TLS ở phía trước) mới được truy cập từ ngoài; UI quản trị
+# bind 127.0.0.1 (truy cập qua SSH tunnel/VPN).
+name: devyro-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: devyro-api:${API_TAG:-latest}
+    restart: unless-stopped
+    stop_grace_period: 30s # > SHUTDOWN_TIMEOUT_MS để graceful shutdown kịp chạy
+    # Reverse proxy (Nginx/Caddy/Traefik) trỏ vào cổng này; chỉ bind loopback.
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file: .env.prod
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      DB_HOST: ${DB_HOST:-db}
+      DB_SSL: ${DB_SSL:-false}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?RABBITMQ_USER is required}:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}@rabbitmq:5672
+      METRICS_TOKEN: ${METRICS_TOKEN:?METRICS_TOKEN is required}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      SHUTDOWN_TIMEOUT_MS: "25000"
+      SHUTDOWN_DRAIN_MS: "3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M # --max-old-space-size=384 trong Dockerfile
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks: [app-net]
+
+  # Chạy 1 lần mỗi lần deploy, TRƯỚC khi up api mới (tránh nhiều replica đua migrate).
+  migrate:
+    profiles: ["migrate"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: devyro-api:${API_TAG:-latest}
+    env_file: .env.prod
+    environment:
+      NODE_ENV: production
+      DB_HOST: ${DB_HOST:-db}
+      DB_SSL: ${DB_SSL:-false}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
+    entrypoint: ["npm", "run", "migration:run:prod"]
+    networks: [app-net]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    # volatile-lru: chỉ evict key CÓ TTL (cache). Session/blacklist token/idempotency
+    # không bị đá ra khi đầy RAM (allkeys-lru sẽ làm token đã logout hợp lệ lại).
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - volatile-lru
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 320M
+    logging: *default-logging
+    networks: [app-net]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    hostname: rabbitmq # tên node cố định → volume không bị "mất" dữ liệu khi container đổi id
+    environment:
+      # Đặt user riêng thì user mặc định `guest` không được tạo.
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER is required}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
+    ports:
+      - "127.0.0.1:15672:15672" # management UI: chỉ qua SSH tunnel
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+    networks: [app-net]
+
+  db:
+    profiles: ["local-db"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_DATABASE:?DB_DATABASE is required}
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - log_min_duration_statement=200
+      - -c
+      - idle_in_transaction_session_timeout=30000
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *default-logging
+    networks: [app-net]
+
+  # ───────────── monitoring (profile "monitoring") ─────────────
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.51.2
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      # file `metrics_token` (1 dòng, trùng METRICS_TOKEN), quyền đọc cho Prometheus
+      - ./prometheus/secrets:/etc/prometheus/secrets:ro
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=8GB
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    logging: *default-logging
+    networks: [app-net]
+
+  alertmanager:
+    profiles: ["monitoring"]
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./alertmanager/templates:/etc/alertmanager/templates:ro
+      - ./alertmanager/secrets:/etc/alertmanager/secrets:ro
+      - alertmanager_data:/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    logging: *default-logging
+    networks: [app-net]
+
+  blackbox-exporter:
+    profiles: ["monitoring"]
+    image: prom/blackbox-exporter:v0.25.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    networks: [app-net]
+
+  redis-exporter:
+    profiles: ["monitoring"]
+    image: oliver006/redis_exporter:v1.62.0
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [app-net]
+
+  postgres-exporter:
+    profiles: ["monitoring"]
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    restart: unless-stopped
+    environment:
+      # Dùng user chỉ-đọc riêng (pg_monitor), không dùng user ứng dụng/superuser.
+      DATA_SOURCE_NAME: ${POSTGRES_EXPORTER_DSN:?POSTGRES_EXPORTER_DSN is required}
+    networks: [app-net]
+
+  tempo:
+    profiles: ["monitoring"]
+    image: grafana/tempo:2.5.0
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ./tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo_data:/var/tempo
+    logging: *default-logging
+    networks: [app-net]
+
+  otel-collector:
+    profiles: ["monitoring"]
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/otel-collector.yml"]
+    volumes:
+      - ./otel/otel-collector.yml:/etc/otelcol/otel-collector.yml:ro
+    depends_on: [tempo]
+    networks: [app-net]
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:10.4.2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3000}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on: [prometheus, tempo, alertmanager]
+    ports:
+      - "127.0.0.1:3000:3000"
+    logging: *default-logging
+    networks: [app-net]
+
+networks:
+  app-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  tempo_data:

@@ -1,20 +1,30 @@
 import { markRateLimiter } from "../openapi/markers";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { RedisStore } from "rate-limit-redis";
+import { redisClient } from "../config/redis.config";
 import { HTTP_STATUS, HTTP_MESSAGE } from "../constants/httpStatus";
-import { decodeToken } from "../utils/token.utils";
 import { Request } from "express";
 
-// Helper get IP: Ipv4 and Ipv6, support behind proxy
-const getClientIp = (req: Request): string => {
-  const forwarded = req.headers["x-forwarded-for"];
-  const ip =
-    (typeof forwarded === "string" ? forwarded.split(",")[0] : null) ||
-    req.socket?.remoteAddress ||
-    req.ip ||
-    "unknown";
+/**
+ * IP client ĐÃ XÁC THỰC bởi Express (`trust proxy` = 1 hop trong app.ts).
+ * Bản cũ đọc thẳng header X-Forwarded-For do client tự gửi → đổi header là
+ * đổi key, qua mặt mọi limiter theo IP. IPv6 được gom theo /56 (ipKeyGenerator)
+ * để 1 máy không né limit bằng cách xoay địa chỉ trong cùng dải.
+ */
+const getClientIp = (req: Request): string =>
+  ipKeyGenerator(req.ip ?? req.socket?.remoteAddress ?? "unknown");
 
-  return ip.replace(/^::ffff:/, "");
-};
+/**
+ * Store dùng chung qua Redis: đếm chính xác khi chạy nhiều instance và không
+ * mất bộ đếm khi restart. Redis lỗi → express-rate-limit fail-open (passOnStoreError)
+ * để Redis sập không kéo sập cả API.
+ */
+const redisStore = (prefix: string) =>
+  new RedisStore({
+    prefix: `rl:${prefix}:`,
+    sendCommand: (...args: string[]) =>
+      redisClient.call(args[0], ...args.slice(1)) as Promise<any>,
+  });
 
 // Các route polling nhẹ (bell/badge/session-check) được gọi lặp lại theo
 // interval hoặc mỗi lần socket reconnect — không phải hành vi bất thường,
@@ -42,20 +52,32 @@ const isLightPollingRoute = (req: Request): boolean =>
 //  - Nới max lên mức đủ chịu được polling/reconnect bình thường của 1 user,
 //    vẫn đủ chặn abuse thật sự.
 //  - Bỏ qua các route polling nhẹ đã liệt kê ở trên.
+// Global limiter chạy TRƯỚC `protect` nên chưa có user đã xác thực — chỉ key
+// theo IP. (Bản cũ key theo `decodeToken` không verify chữ ký: kẻ tấn công tạo
+// token giả mang id của nạn nhân để làm cạn quota của họ, hoặc đổi id để né.)
+// Ngưỡng nới vì nhiều user có thể chung IP (NAT/văn phòng); giới hạn chặt theo
+// từng user dùng `userLimiter` bên dưới, gắn SAU `protect`.
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 600, // ~40 req/phút/user trung bình trong cửa sổ 15 phút
-  keyGenerator: (req: Request): string => {
-    try {
-      const header = req.headers.authorization;
-      if (header?.startsWith("Bearer ")) {
-        const token = header.split(" ")[1];
-        const decoded = decodeToken(token);
-        if (decoded?.id) return `api:userId:${decoded.id}`;
-      }
-    } catch {}
-    return `api:ip:${getClientIp(req)}`;
-  },
+  limit: 1500,
+  keyGenerator: (req: Request): string => `api:ip:${getClientIp(req)}`,
+  store: redisStore("api"),
+  passOnStoreError: true,
+  skip: isLightPollingRoute,
+  message: { success: false, message: HTTP_MESSAGE.TOO_MANY_REQUESTS },
+  standardHeaders: true,
+  legacyHeaders: false,
+  statusCode: HTTP_STATUS.TOO_MANY_REQUESTS,
+});
+
+// Limiter theo user ĐÃ XÁC THỰC (mount sau `protect`). Chưa auth thì rơi về IP.
+export const userLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 600, // ~40 req/phút/user trung bình
+  keyGenerator: (req: Request): string =>
+    req.user?.id ? `user:${req.user.id}` : `ip:${getClientIp(req)}`,
+  store: redisStore("user"),
+  passOnStoreError: true,
   skip: isLightPollingRoute,
   message: { success: false, message: HTTP_MESSAGE.TOO_MANY_REQUESTS },
   standardHeaders: true,
@@ -67,6 +89,9 @@ export const apiLimiter = rateLimit({
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: process.env.NODE_ENV === "development" ? 10000 : 5,
+  keyGenerator: (req: Request): string => `auth:ip:${getClientIp(req)}`,
+  store: redisStore("auth"),
+  passOnStoreError: true,
   message: {
     success: false,
     message: "Too many authentication attempts, please try again later",
@@ -81,16 +106,10 @@ export const authLimiter = rateLimit({
 export const refreshTokenLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  keyGenerator: (req: Request): string => {
-    try {
-      const token = req.cookies?.refreshToken;
-      if (token) {
-        const decoded = decodeToken(token);
-        if (decoded?.id) return `refresh:userId:${decoded.id}`;
-      }
-    } catch {}
-    return `refresh:ip:${getClientIp(req)}`;
-  },
+  // Refresh cookie chưa được verify ở bước này → không tin id trong đó, key theo IP.
+  keyGenerator: (req: Request): string => `refresh:ip:${getClientIp(req)}`,
+  store: redisStore("refresh"),
+  passOnStoreError: true,
   message: {
     success: false,
     message: "Too many token refresh attempts, please try again later",
@@ -108,6 +127,8 @@ export const publicUploadLimiter = rateLimit({
   keyGenerator: (req: Request): string => {
     return `public-upload:ip:${getClientIp(req)}`;
   },
+  store: redisStore("public-upload"),
+  passOnStoreError: true,
   message: {
     success: false,
     message: "Too many file uploads, please try again later",
@@ -125,6 +146,8 @@ export const uploadLimiter = rateLimit({
     if (req.user?.id) return `upload:userId:${req.user.id}`;
     return `upload:ip:${getClientIp(req)}`;
   },
+  store: redisStore("upload"),
+  passOnStoreError: true,
   message: {
     success: false,
     message: "Too many file uploads, please try again later",
@@ -142,6 +165,8 @@ export const jobCreationLimiter = rateLimit({
     if (req.user?.id) return `job:userId:${req.user.id}`;
     return `job:ip:${getClientIp(req)}`;
   },
+  store: redisStore("job"),
+  passOnStoreError: true,
   message: {
     success: false,
     message: "Too many job posts, please try again later",
@@ -154,6 +179,7 @@ export const jobCreationLimiter = rateLimit({
 // Cho OpenAPI generator: route nào gắn limiter nào sẽ có response 429 + ghi chú.
 Object.entries({
   authLimiter,
+  userLimiter,
   refreshTokenLimiter,
   publicUploadLimiter,
   uploadLimiter,
