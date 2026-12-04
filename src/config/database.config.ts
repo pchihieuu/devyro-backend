@@ -81,6 +81,10 @@ const baseConfig: Partial<DataSourceOptions> = {
   synchronize: false,
   logging: !isProduction,
   migrationsTableName: "migrations",
+  // "each": mỗi migration một transaction riêng. Bắt buộc để migration có thể đặt
+  // `transaction = false` (CREATE INDEX CONCURRENTLY không chạy được trong transaction);
+  // chế độ mặc định "all" cấm ghi đè đó.
+  migrationsTransactionMode: "each",
   subscribers: [],
 };
 

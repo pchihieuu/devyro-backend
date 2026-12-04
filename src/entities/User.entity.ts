@@ -52,6 +52,9 @@ export interface Project {
   image?: string;
 }
 
+@Index("IDX_users_name_trgm", { synchronize: false })
+@Index("IDX_users_email_trgm", { synchronize: false })
+@Index("IDX_users_username_trgm", { synchronize: false })
 @Entity("users")
 @Index("IDX_users_skills_gin", { synchronize: false })
 export class User {
