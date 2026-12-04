@@ -87,4 +87,22 @@ export const SUITES: SuiteMeta[] = [
     covers: ["withTimeout terminates the wait and returns a 502", "No timer leaks"],
     load: () => require("./suites/12-timeouts").run,
   },
+  {
+    id: "hardening",
+    title: "Bảo mật: upload magic bytes, CSRF origin, JWT pin, audit",
+    covers: ["Magic bytes chống giả MIME", "Origin check cho endpoint cookie", "JWT chỉ HS256 (từ chối alg=none/HS512)", "Mask email trong audit log"],
+    load: () => require("./suites/14-hardening").run,
+  },
+  {
+    id: "pagination",
+    title: "Phân trang: applications, saved jobs, tìm kiếm job",
+    covers: ["Thứ tự + total + trang cuối", "Tie-breaker khi trùng createdAt", "Quan hệ vẫn được nạp", "Số query/trang (không DISTINCT)"],
+    load: () => require("./suites/15-pagination").run,
+  },
+  {
+    id: "cache-perf",
+    title: "Cache số đếm, tra cứu giới hạn theo trang, summary, bcrypt native",
+    covers: ["Hit/miss/single-flight/invalidate/TTL jitter", "Redis lỗi, treo, dữ liệu hỏng → vẫn trả dữ liệu", "Số đếm cập nhật ngay khi tạo/đóng/xoá job", "isSaved/applicationStatus theo trang", "summary bỏ description/requirement", "bcrypt native tương thích bcryptjs"],
+    load: () => require("./suites/16-cache-perf").run,
+  },
 ];
