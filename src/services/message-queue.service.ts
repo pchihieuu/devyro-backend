@@ -1,8 +1,17 @@
-import amqplib, { Channel, ChannelModel, ConfirmChannel, Options } from "amqplib";
+import amqplib, {
+  Channel,
+  ChannelModel,
+  ConfirmChannel,
+  Options,
+} from "amqplib";
 import { config } from "./../config/env.config";
 import { logger } from "../utils/logger";
 import { Gauge, Counter } from "prom-client";
-import { mqHandlerDuration, mqMessages, mqPublish } from "../observability/metrics";
+import {
+  mqHandlerDuration,
+  mqMessages,
+  mqPublish,
+} from "../observability/metrics";
 import { captureError } from "../observability/sentry";
 
 export enum QueueName {
@@ -166,7 +175,8 @@ export class MessageQueueService {
       conn
         .createConfirmChannel()
         .then((fresh) => {
-          if (this.connection !== conn) return void fresh.close().catch(() => undefined);
+          if (this.connection !== conn)
+            return void fresh.close().catch(() => undefined);
           this.publishChannel = fresh;
           this.watchPublishChannel(fresh);
           console.warn("[MQ] publish channel recreated");
@@ -217,16 +227,19 @@ export class MessageQueueService {
     // khác với setTimeout trong RAM: process crash giữa chừng không mất message.
     const retryDelayMs = envMs("MQ_RETRY_DELAY_MS", 5000);
     await Promise.all(
-      [QueueName.GROUP_MESSAGE, QueueName.GROUP_NOTIFICATION, QueueName.CHAT_MESSAGE].map(
-        (q) =>
-          ch.assertQueue(retryQueueName(q), {
-            durable: true,
-            arguments: {
-              "x-message-ttl": retryDelayMs,
-              "x-dead-letter-exchange": "",
-              "x-dead-letter-routing-key": q,
-            },
-          })
+      [
+        QueueName.GROUP_MESSAGE,
+        QueueName.GROUP_NOTIFICATION,
+        QueueName.CHAT_MESSAGE,
+      ].map((q) =>
+        ch.assertQueue(retryQueueName(q), {
+          durable: true,
+          arguments: {
+            "x-message-ttl": retryDelayMs,
+            "x-dead-letter-exchange": "",
+            "x-dead-letter-routing-key": q,
+          },
+        })
       )
     );
 
@@ -294,7 +307,9 @@ export class MessageQueueService {
         this.reconnecting = false;
         return;
       }
-      console.log(`Attempting to reconnect to RabbitMQ (attempt ${attempt})...`);
+      console.log(
+        `Attempting to reconnect to RabbitMQ (attempt ${attempt})...`
+      );
       this.isConnecting = false;
       await this.connect();
 
@@ -318,11 +333,15 @@ export class MessageQueueService {
       try {
         await handler();
       } catch (error) {
-        logger.error("[MQ] reconnect handler failed, forcing another reconnect", {
-          error: error instanceof Error ? error.message : String(error),
-        });
+        logger.error(
+          "[MQ] reconnect handler failed, forcing another reconnect",
+          {
+            error: error instanceof Error ? error.message : String(error),
+          }
+        );
         // Đóng kết nối để 'close' kích hoạt reconnect() → chạy lại các handler.
-        if (conn && this.connection === conn) await conn.close().catch(() => undefined);
+        if (conn && this.connection === conn)
+          await conn.close().catch(() => undefined);
         return;
       }
     }
@@ -353,7 +372,11 @@ export class MessageQueueService {
           exchange,
           routingKey,
           Buffer.from(JSON.stringify(message)),
-          { persistent: true, contentType: "application/json", mandatory: true },
+          {
+            persistent: true,
+            contentType: "application/json",
+            mandatory: true,
+          },
           cb
         ),
       routingKey
@@ -400,11 +423,18 @@ export class MessageQueueService {
         resolve(ok);
       };
       const timer = setTimeout(
-        () => finish(false, "confirm_timeout", new Error("publisher confirm timeout")),
+        () =>
+          finish(
+            false,
+            "confirm_timeout",
+            new Error("publisher confirm timeout")
+          ),
         timeoutMs
       );
       try {
-        send(ch, (err) => (err ? finish(false, "nack", err) : finish(true, "ok")));
+        send(ch, (err) =>
+          err ? finish(false, "nack", err) : finish(true, "ok")
+        );
       } catch (error) {
         finish(false, "error", error);
       }
@@ -461,7 +491,10 @@ export class MessageQueueService {
             {
               persistent: true,
               contentType: msg.properties.contentType,
-              headers: { ...msg.properties.headers, [ATTEMPT_HEADER]: attempts },
+              headers: {
+                ...msg.properties.headers,
+                [ATTEMPT_HEADER]: attempts,
+              },
             }
           );
           if (parked) {

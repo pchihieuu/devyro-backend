@@ -18,6 +18,7 @@ import { AppDataSource } from "./config/database.config";
 import { redisClient } from "./config/redis.config";
 import { mqService } from "./services/message-queue.service";
 import { lifecycle } from "./lifecycle";
+import { getAllowedOrigins } from "./utils/origins.util";
 
 const app: Express = express();
 
@@ -61,9 +62,7 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      const allowedOrigins = Array.isArray(config.cors.origin)
-        ? config.cors.origin
-        : [config.cors.origin];
+      const allowedOrigins = getAllowedOrigins();
 
       if (!origin) return callback(null, true);
 
@@ -93,7 +92,16 @@ const BODY_LIMIT = process.env.BODY_LIMIT || "1mb";
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(cookieParser());
-app.set("trust proxy", 1);
+// Số "hop" proxy đứng trước app (Nginx=1; Cloudflare+Nginx=2). Đặt sai thì req.ip
+// (và mọi rate limit theo IP) sai. Hỗ trợ: số | true/false | danh sách CIDR.
+const parseTrustProxy = (raw: string | undefined): boolean | number | string => {
+  if (raw === undefined || raw.trim() === "") return 1;
+  if (/^\d+$/.test(raw.trim())) return Number(raw);
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return raw;
+};
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
 
 // Liveness: process còn sống (không phụ thuộc DB/Redis/MQ — tránh restart oan).
 app.get("/health", (_req, res) => {
@@ -133,7 +141,8 @@ app.get("/health/ready", async (_req, res) => {
   res.status(ok ? 200 : 503).json({ status: ok ? "ok" : "degraded" });
 });
 
-// Global limiter cho toàn bộ /api/v1/*. Key theo user id (fallback IP) và
+// Global limiter cho toàn bộ /api/v1/*. Key theo IP (Redis store; limiter theo user
+// nằm trong `protect`) và
 // bỏ qua các route polling nhẹ — xem chi tiết & lý do trong
 // rateLimiter.middleware.ts. Mount sau health check (uptime monitor không
 // bị throttle) và trước các route cụ thể, nên các limiter chặt hơn
