@@ -21,6 +21,7 @@ import { Job } from "./Job.entity";
  * unique index is scoped with a `where` filter to only active rows —
  * generated migration must add `WHERE "deletedAt" IS NULL` (see migration).
  */
+@Index("IDX_saved_jobs_seeker_created", { synchronize: false })
 @Entity("saved_jobs")
 @Index("IDX_saved_jobs_job_jobseeker_active", ["jobId", "jobseekerId"], {
   unique: true,

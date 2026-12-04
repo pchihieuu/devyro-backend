@@ -1,6 +1,6 @@
 import { AppDataSource } from "../config/database.config";
 import { SavedJob } from "../entities/SavedJob.entity";
-import { FindOptionsOrder } from "typeorm";
+import { In, FindOptionsOrder } from "typeorm";
 import { PaginationOptions, getSkip } from "../utils/pagination.util";
 import { CreateSavedJobData } from "../types/savedJob.types";
 
@@ -70,11 +70,13 @@ export class SavedJobRepository {
 
   /**
    * Danh sách jobId đã save của 1 jobseeker — dùng bởi job.service để đánh dấu
-   * isSaved hàng loạt khi trả về job list (tránh N+1 query findOneActive từng job).
+   * isSaved hàng loạt cho ĐÚNG các job của trang đang trả về (tránh N+1 query findOneActive từng
+   * job, và tránh tải toàn bộ job đã lưu của người dùng — số đó tăng theo lịch sử người dùng).
    */
-  async findJobIdsByJobseeker(jobseekerId: string): Promise<string[]> {
+  async findSavedJobIdsAmong(jobseekerId: string, jobIds: string[]): Promise<string[]> {
+    if (jobIds.length === 0) return [];
     const savedJobs = await this.repo.find({
-      where: { jobseekerId },
+      where: { jobseekerId, jobId: In(jobIds) },
       select: ["jobId"],
     });
     return savedJobs.map((sj) => sj.jobId);
@@ -97,14 +99,40 @@ export class SavedJobRepository {
         ? { job: { title: order } }
         : ({ [sortBy]: order } as FindOptionsOrder<SavedJob>);
 
-    return this.repo.findAndCount({
-      where: { jobseekerId },
+    // Sắp theo `job.title` bắt buộc phải join → giữ đường cũ (hiếm dùng).
+    if (sortBy === "title") {
+      return this.repo.findAndCount({
+        where: { jobseekerId },
+        relations: ["job", "job.company"],
+        select: { job: JOB_SUMMARY_SELECT },
+        order: orderClause,
+        skip: getSkip(page, limit),
+        take: limit,
+      });
+    }
+
+    // Phân trang 2 bước (xem ApplicationRepository.pageWithRelations): id trước, quan hệ sau,
+    // COUNT không join — tránh `SELECT DISTINCT` trên subquery rộng của TypeORM.
+    const [idRows, total] = await Promise.all([
+      this.repo.find({
+        where: { jobseekerId },
+        select: { id: true },
+        order: { [sortBy]: order, id: order } as FindOptionsOrder<SavedJob>,
+        skip: getSkip(page, limit),
+        take: limit,
+      }),
+      this.repo.count({ where: { jobseekerId } }),
+    ]);
+    if (idRows.length === 0) return [[], total];
+
+    const ids = idRows.map((r) => r.id);
+    const rows = await this.repo.find({
+      where: { id: In(ids) },
       relations: ["job", "job.company"],
       select: { job: JOB_SUMMARY_SELECT },
-      order: orderClause,
-      skip: getSkip(page, limit),
-      take: limit,
     });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return [ids.map((id) => byId.get(id)!).filter(Boolean), total];
   }
 }
 
