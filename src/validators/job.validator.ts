@@ -176,6 +176,12 @@ const jobFilterFields = z.object({
   // thực sự đang dùng.
   skills: skillsField,
   // userId: z.string().uuid("Invalid user ID format").optional(),
+  // `?summary=true`: danh sách rút gọn, không kèm description/requirement (nhẹ hơn nhiều khi chỉ
+  // hiển thị thẻ job). Mặc định false → hợp đồng cũ không đổi.
+  summary: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
 });
 
 export const getJobsSchema = z.object({

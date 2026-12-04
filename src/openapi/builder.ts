@@ -58,9 +58,18 @@ export const buildOpenApiDocument = (
   const convert = (schema: ZodType, io: "input" | "output"): Json =>
     absorb(toOpenApi(schema, io));
 
-  // Schema gắn id mà đứng ở GỐC thì Zod không đưa vào definitions → đăng ký tay.
-  components.ApiError = absorb(toOpenApi(apiError, "output"));
-  components.PaginationMeta = absorb(toOpenApi(paginationMeta, "output"));
+  // Schema gắn id mà đứng ở GỐC: Zod < 4.6 trả inline (không đưa vào definitions) → phải đăng ký tay;
+  // Zod ≥ 4.6 đưa vào definitions và để gốc là `$ref` tới chính nó. Gán thẳng gốc vào components
+  // trong trường hợp thứ hai sẽ ghi đè định nghĩa thật bằng một `$ref` tự trỏ vào mình (tài liệu hỏng),
+  // nên chỉ đăng ký tay khi gốc KHÔNG phải là `$ref` tới chính nó.
+  const registerRoot = (name: string, schema: ZodType): void => {
+    const converted = toOpenApi(schema, "output");
+    absorb(converted); // definitions (nếu có) vào components
+    const isSelfRef = converted.schema.$ref === `#/components/schemas/${name}`;
+    if (!isSelfRef) components[name] = converted.schema;
+  };
+  registerRoot("ApiError", apiError);
+  registerRoot("PaginationMeta", paginationMeta);
 
   const routes = introspectRoutes();
   const seen = new Set<string>();
