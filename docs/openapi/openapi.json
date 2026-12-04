@@ -51,9 +51,7 @@
   "paths": {
     "/analytics/overview": {
       "get": {
-        "tags": [
-          "analytics"
-        ],
+        "tags": ["analytics"],
         "operationId": "getAnalyticsOverview",
         "summary": "Employer Overview",
         "description": "`counts` Appears twice: in `data.counts` and at the top-level `counts` (retained for backward compatibility with the legacy frontend — `data.counts` should be used).\n\n**Role:** employer",
@@ -75,9 +73,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -126,11 +122,7 @@
                       ]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "counts"
-                  ]
+                  "required": ["success", "data", "counts"]
                 }
               }
             }
@@ -175,9 +167,7 @@
     },
     "/applications/{id}": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "getApplicationsById",
         "summary": "Application details",
         "parameters": [
@@ -209,9 +199,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -220,10 +208,7 @@
                       "$ref": "#/components/schemas/Application"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -278,9 +263,7 @@
     },
     "/applications/{id}/analyze": {
       "post": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "postApplicationsByIdAnalyze",
         "summary": "Run AI matching for orders",
         "description": "**Role:** employer",
@@ -313,9 +296,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -324,10 +305,7 @@
                       "$ref": "#/components/schemas/AIMatchingAnalysis"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -412,9 +390,7 @@
     },
     "/applications/{id}/status": {
       "put": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "putApplicationsByIdStatus",
         "summary": "Change order status",
         "description": "**Role:** employer",
@@ -448,9 +424,7 @@
                     ]
                   }
                 },
-                "required": [
-                  "status"
-                ]
+                "required": ["status"]
               }
             }
           }
@@ -473,9 +447,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -487,15 +459,10 @@
                           "$ref": "#/components/schemas/ApplicationStatus"
                         }
                       },
-                      "required": [
-                        "status"
-                      ]
+                      "required": ["status"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -560,9 +527,7 @@
     },
     "/applications/{id}/withdraw": {
       "delete": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "deleteApplicationsByIdWithdraw",
         "summary": "Withdraw application",
         "description": "**Role:** jobseeker",
@@ -595,17 +560,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -670,9 +631,7 @@
     },
     "/applications/apply/{jobId}": {
       "post": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "postApplicationsApplyByJobId",
         "summary": "Apply",
         "description": "AI matching runs in the background after an order is created (results appear under `aiMatching*` after a few seconds).\n\n**Role:** jobseeker",
@@ -712,9 +671,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -725,9 +682,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -736,10 +691,7 @@
                       "$ref": "#/components/schemas/Application"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -824,9 +776,7 @@
     },
     "/applications/job/{jobId}": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "getApplicationsJobByJobId",
         "summary": "An applicant for a job posting",
         "description": "**Role:** employer",
@@ -859,9 +809,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -879,16 +827,10 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "total"
-                      ]
+                      "required": ["total"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "meta"
-                  ]
+                  "required": ["success", "data", "meta"]
                 }
               }
             }
@@ -953,9 +895,7 @@
     },
     "/applications/my": {
       "get": {
-        "tags": [
-          "applications"
-        ],
+        "tags": ["applications"],
         "operationId": "getApplicationsMy",
         "summary": "My job application",
         "description": "**Role:** jobseeker",
@@ -988,9 +928,7 @@
             "schema": {
               "default": "createdAt",
               "type": "string",
-              "enum": [
-                "createdAt"
-              ]
+              "enum": ["createdAt"]
             }
           },
           {
@@ -999,12 +937,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           },
           {
@@ -1042,9 +975,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -1059,11 +990,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -1118,9 +1045,7 @@
     },
     "/auth/forgot-password": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthForgotPassword",
         "summary": "Request password reset email",
         "description": "Always return 200 whether the email exists or not (to prevent email enumeration).\n\n**Rate limit:** authLimiter",
@@ -1136,9 +1061,7 @@
                     "format": "email"
                   }
                 },
-                "required": [
-                  "email"
-                ]
+                "required": ["email"]
               }
             }
           }
@@ -1161,17 +1084,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -1212,9 +1131,7 @@
     },
     "/auth/login": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthLogin",
         "summary": "Login",
         "description": "Return `accessToken` in the body; `refreshToken` is in the httpOnly cookie.\n\n**Rate limit:** authLimiter",
@@ -1234,10 +1151,7 @@
                     "minLength": 1
                   }
                 },
-                "required": [
-                  "email",
-                  "password"
-                ]
+                "required": ["email", "password"]
               }
             }
           }
@@ -1266,9 +1180,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -1277,10 +1189,7 @@
                       "$ref": "#/components/schemas/AuthSession"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -1331,9 +1240,7 @@
     },
     "/auth/logout": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthLogout",
         "summary": "Logout current device",
         "responses": {
@@ -1354,17 +1261,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -1399,9 +1302,7 @@
     },
     "/auth/logout-all": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthLogoutAll",
         "summary": "Logout all devices",
         "responses": {
@@ -1422,17 +1323,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -1467,9 +1364,7 @@
     },
     "/auth/me": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "getAuthMe",
         "summary": "My Profile",
         "responses": {
@@ -1490,9 +1385,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -1501,10 +1394,7 @@
                       "$ref": "#/components/schemas/MyProfile"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -1539,9 +1429,7 @@
     },
     "/auth/refresh-token": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthRefreshToken",
         "summary": "Generate new access token",
         "description": "Read the `refreshToken` cookie (no need for a body). Rotate the refresh token.\n\n**Rate limit:** refreshTokenLimiter",
@@ -1569,9 +1457,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -1583,15 +1469,10 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "accessToken"
-                      ]
+                      "required": ["accessToken"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -1636,9 +1517,7 @@
     },
     "/auth/register": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthRegister",
         "summary": "Register an account",
         "description": "Create a user, send a welcome email, and set the `refreshToken` cookie.\n\n**Rate limit:** authLimiter",
@@ -1670,27 +1549,16 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
                   "role": {
                     "type": "string",
-                    "enum": [
-                      "jobseeker",
-                      "employer",
-                      "admin"
-                    ]
+                    "enum": ["jobseeker", "employer", "admin"]
                   }
                 },
-                "required": [
-                  "name",
-                  "email",
-                  "password",
-                  "role"
-                ]
+                "required": ["name", "email", "password", "role"]
               }
             }
           }
@@ -1719,9 +1587,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -1730,10 +1596,7 @@
                       "$ref": "#/components/schemas/AuthSession"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -1784,9 +1647,7 @@
     },
     "/auth/reset-password": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthResetPassword",
         "summary": "Reset password using token",
         "description": "**Rate limit:** authLimiter",
@@ -1807,10 +1668,7 @@
                     "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)"
                   }
                 },
-                "required": [
-                  "token",
-                  "newPassword"
-                ]
+                "required": ["token", "newPassword"]
               }
             }
           }
@@ -1833,17 +1691,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -1884,9 +1738,7 @@
     },
     "/auth/sessions": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "getAuthSessions",
         "summary": "List of active login sessions",
         "responses": {
@@ -1907,9 +1759,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -1921,10 +1771,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -1959,9 +1806,7 @@
     },
     "/auth/sessions/{tokenId}": {
       "delete": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "deleteAuthSessionsByTokenId",
         "summary": "Revoke a login session",
         "parameters": [
@@ -1992,17 +1837,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -2057,9 +1898,7 @@
     },
     "/auth/upload-image": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthUploadImage",
         "summary": "Upload avatar",
         "description": "Automatically update the user's `avatar` after the upload (asynchronously).\n\n**Rate limit:** uploadLimiter",
@@ -2069,9 +1908,7 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "image"
-                ],
+                "required": ["image"],
                 "properties": {
                   "image": {
                     "type": "string",
@@ -2101,9 +1938,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -2119,16 +1954,10 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "imageUrl",
-                        "publicId"
-                      ]
+                      "required": ["imageUrl", "publicId"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -2183,9 +2012,7 @@
     },
     "/auth/upload-image-public": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthUploadImagePublic",
         "summary": "Upload image (public, use during registration)",
         "description": "**Rate limit:** publicUploadLimiter",
@@ -2195,9 +2022,7 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "image"
-                ],
+                "required": ["image"],
                 "properties": {
                   "image": {
                     "type": "string",
@@ -2227,9 +2052,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -2245,16 +2068,10 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "imageUrl",
-                        "publicId"
-                      ]
+                      "required": ["imageUrl", "publicId"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -2295,9 +2112,7 @@
     },
     "/auth/upload-resume": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "postAuthUploadResume",
         "summary": "Upload CV (PDF)",
         "description": "Upload complete and automatically update the user's `resume` (asynchronously).\n\n**Rate limit:** uploadLimiter",
@@ -2307,9 +2122,7 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "resume"
-                ],
+                "required": ["resume"],
                 "properties": {
                   "resume": {
                     "type": "string",
@@ -2339,9 +2152,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -2357,16 +2168,10 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "resumeUrl",
-                        "publicId"
-                      ]
+                      "required": ["resumeUrl", "publicId"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -2421,9 +2226,7 @@
     },
     "/auth/verify-reset-token/{token}": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "operationId": "getAuthVerifyResetTokenByToken",
         "summary": "Verify that the password reset token is still valid",
         "parameters": [
@@ -2455,17 +2258,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -2506,9 +2305,7 @@
     },
     "/blogs": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogs",
         "summary": "Published article",
         "parameters": [
@@ -2540,11 +2337,7 @@
             "schema": {
               "default": "publishedAt",
               "type": "string",
-              "enum": [
-                "publishedAt",
-                "viewCount",
-                "createdAt"
-              ]
+              "enum": ["publishedAt", "viewCount", "createdAt"]
             }
           },
           {
@@ -2553,12 +2346,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           },
           {
@@ -2604,9 +2392,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -2621,11 +2407,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -2656,9 +2438,7 @@
     },
     "/blogs/{slug}": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogsBySlug",
         "summary": "Article details",
         "description": "Increase `viewCount` (dedupe by user/user-agent).",
@@ -2691,9 +2471,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -2702,10 +2480,7 @@
                       "$ref": "#/components/schemas/BlogPost"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -2746,9 +2521,7 @@
     },
     "/blogs/admin/categories": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogsAdminCategories",
         "summary": "[Admin] All categories",
         "responses": {
@@ -2769,9 +2542,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -2783,10 +2554,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -2829,9 +2597,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "postBlogsAdminCategories",
         "summary": "[Admin] Create category",
         "requestBody": {
@@ -2851,20 +2617,14 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": [
-                      "portal_news",
-                      "industry_news"
-                    ]
+                    "enum": ["portal_news", "industry_news"]
                   },
                   "isActive": {
                     "default": true,
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "name",
-                  "type"
-                ]
+                "required": ["name", "type"]
               }
             }
           }
@@ -2887,9 +2647,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -2898,10 +2656,7 @@
                       "$ref": "#/components/schemas/BlogCategory"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -2956,9 +2711,7 @@
     },
     "/blogs/admin/categories/{id}": {
       "put": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "putBlogsAdminCategoriesById",
         "summary": "[Admin] Edit category",
         "parameters": [
@@ -2990,10 +2743,7 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": [
-                      "portal_news",
-                      "industry_news"
-                    ]
+                    "enum": ["portal_news", "industry_news"]
                   },
                   "isActive": {
                     "type": "boolean"
@@ -3021,9 +2771,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -3032,10 +2780,7 @@
                       "$ref": "#/components/schemas/BlogCategory"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -3098,9 +2843,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "deleteBlogsAdminCategoriesById",
         "summary": "[Admin] Delete category",
         "description": "If the category is still in use, it is merely disabled (`isActive=false`); the `message` field indicates the specific reason.",
@@ -3133,17 +2876,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -3208,9 +2947,7 @@
     },
     "/blogs/admin/posts": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogsAdminPosts",
         "summary": "[Admin] List of all posts",
         "parameters": [
@@ -3242,11 +2979,7 @@
             "schema": {
               "default": "publishedAt",
               "type": "string",
-              "enum": [
-                "publishedAt",
-                "viewCount",
-                "createdAt"
-              ]
+              "enum": ["publishedAt", "viewCount", "createdAt"]
             }
           },
           {
@@ -3255,12 +2988,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           },
           {
@@ -3277,11 +3005,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "draft",
-                "published",
-                "archived"
-              ]
+              "enum": ["draft", "published", "archived"]
             }
           }
         ],
@@ -3303,9 +3027,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -3320,11 +3042,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -3377,9 +3095,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "postBlogsAdminPosts",
         "summary": "[Admin] Create a post",
         "parameters": [
@@ -3435,18 +3151,10 @@
                   "status": {
                     "default": "draft",
                     "type": "string",
-                    "enum": [
-                      "draft",
-                      "published",
-                      "archived"
-                    ]
+                    "enum": ["draft", "published", "archived"]
                   }
                 },
-                "required": [
-                  "title",
-                  "content",
-                  "categoryId"
-                ]
+                "required": ["title", "content", "categoryId"]
               }
             }
           }
@@ -3465,9 +3173,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -3478,9 +3184,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -3489,10 +3193,7 @@
                       "$ref": "#/components/schemas/BlogPost"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -3567,9 +3268,7 @@
     },
     "/blogs/admin/posts/{id}": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogsAdminPostsById",
         "summary": "[Admin] Article details",
         "parameters": [
@@ -3601,9 +3300,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -3612,10 +3309,7 @@
                       "$ref": "#/components/schemas/BlogPost"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -3678,9 +3372,7 @@
         ]
       },
       "put": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "putBlogsAdminPostsById",
         "summary": "[Admin] Update the article",
         "parameters": [
@@ -3733,11 +3425,7 @@
                   },
                   "status": {
                     "type": "string",
-                    "enum": [
-                      "draft",
-                      "published",
-                      "archived"
-                    ]
+                    "enum": ["draft", "published", "archived"]
                   }
                 }
               }
@@ -3762,9 +3450,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -3773,10 +3459,7 @@
                       "$ref": "#/components/schemas/BlogPost"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -3839,9 +3522,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "deleteBlogsAdminPostsById",
         "summary": "[Admin] Delete post",
         "parameters": [
@@ -3873,17 +3554,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -3948,9 +3625,7 @@
     },
     "/blogs/admin/posts/upload-image": {
       "post": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "postBlogsAdminPostsUploadImage",
         "summary": "[Admin] Upload post image",
         "requestBody": {
@@ -3959,9 +3634,7 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "image"
-                ],
+                "required": ["image"],
                 "properties": {
                   "image": {
                     "type": "string",
@@ -3991,9 +3664,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4009,16 +3680,10 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "imageUrl",
-                        "publicId"
-                      ]
+                      "required": ["imageUrl", "publicId"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -4073,9 +3738,7 @@
     },
     "/blogs/categories": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogsCategories",
         "summary": "Active category",
         "responses": {
@@ -4096,9 +3759,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4110,10 +3771,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -4134,9 +3792,7 @@
     },
     "/blogs/latest": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogsLatest",
         "summary": "Latest post",
         "parameters": [
@@ -4169,9 +3825,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4183,10 +3837,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -4217,9 +3868,7 @@
     },
     "/blogs/related/{id}": {
       "get": {
-        "tags": [
-          "blogs"
-        ],
+        "tags": ["blogs"],
         "operationId": "getBlogsRelatedById",
         "summary": "Related articles",
         "parameters": [
@@ -4251,9 +3900,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4265,10 +3912,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -4309,9 +3953,7 @@
     },
     "/chat/conversations": {
       "get": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "getChatConversations",
         "summary": "List of 1-on-1 conversations",
         "responses": {
@@ -4332,9 +3974,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4346,10 +3986,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -4384,9 +4021,7 @@
     },
     "/chat/conversations/{otherUserId}": {
       "delete": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "deleteChatConversationsByOtherUserId",
         "summary": "Delete entire conversation",
         "parameters": [
@@ -4418,17 +4053,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -4483,9 +4114,7 @@
     },
     "/chat/conversations/start": {
       "post": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "postChatConversationsStart",
         "summary": "Start / initiate a conversation with a user",
         "parameters": [
@@ -4513,9 +4142,7 @@
                     "format": "uuid"
                   }
                 },
-                "required": [
-                  "otherUserId"
-                ]
+                "required": ["otherUserId"]
               }
             }
           }
@@ -4534,9 +4161,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -4547,9 +4172,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4558,10 +4181,7 @@
                       "$ref": "#/components/schemas/Conversation"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -4626,9 +4246,7 @@
     },
     "/chat/messages": {
       "post": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "postChatMessages",
         "summary": "Send a 1-on-1 message",
         "parameters": [
@@ -4662,21 +4280,14 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": [
-                      "text",
-                      "image",
-                      "file"
-                    ]
+                    "enum": ["text", "image", "file"]
                   },
                   "fileUrl": {
                     "type": "string",
                     "maxLength": 2048
                   }
                 },
-                "required": [
-                  "receiverId",
-                  "content"
-                ]
+                "required": ["receiverId", "content"]
               }
             }
           }
@@ -4695,9 +4306,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -4708,9 +4317,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4719,10 +4326,7 @@
                       "$ref": "#/components/schemas/DirectMessage"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -4787,9 +4391,7 @@
     },
     "/chat/messages/{messageId}": {
       "delete": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "deleteChatMessagesByMessageId",
         "summary": "Delete a message",
         "parameters": [
@@ -4821,17 +4423,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -4886,9 +4484,7 @@
     },
     "/chat/messages/{otherUserId}": {
       "get": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "getChatMessagesByOtherUserId",
         "summary": "Messages with a user",
         "description": "Legacy-style pagination: `data.{messages,total,hasMore}`; `messages` are sorted from oldest to newest.",
@@ -4942,9 +4538,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -4965,17 +4559,10 @@
                           "type": "boolean"
                         }
                       },
-                      "required": [
-                        "messages",
-                        "total",
-                        "hasMore"
-                      ]
+                      "required": ["messages", "total", "hasMore"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -5030,9 +4617,7 @@
     },
     "/chat/messages/{otherUserId}/read": {
       "put": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "putChatMessagesByOtherUserIdRead",
         "summary": "Mark conversation as read",
         "parameters": [
@@ -5064,17 +4649,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -5129,9 +4710,7 @@
     },
     "/chat/unread-count": {
       "get": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "operationId": "getChatUnreadCount",
         "summary": "Total unread messages",
         "responses": {
@@ -5152,9 +4731,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -5166,15 +4743,10 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "count"
-                      ]
+                      "required": ["count"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -5209,9 +4781,7 @@
     },
     "/companies": {
       "get": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "getCompanies",
         "summary": "List of companies",
         "parameters": [
@@ -5267,10 +4837,7 @@
             "schema": {
               "default": "createdAt",
               "type": "string",
-              "enum": [
-                "createdAt",
-                "name"
-              ]
+              "enum": ["createdAt", "name"]
             }
           },
           {
@@ -5279,12 +4846,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           }
         ],
@@ -5306,9 +4868,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -5323,11 +4883,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -5356,9 +4912,7 @@
         "security": []
       },
       "post": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "postCompanies",
         "summary": "Create a company profile",
         "description": "**Role:** employer",
@@ -5395,9 +4949,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5409,9 +4961,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5423,9 +4973,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5437,9 +4985,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5451,9 +4997,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5465,9 +5009,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5479,9 +5021,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5492,9 +5032,7 @@
                     }
                   }
                 },
-                "required": [
-                  "name"
-                ]
+                "required": ["name"]
               }
             }
           }
@@ -5513,9 +5051,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -5526,9 +5062,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -5537,10 +5071,7 @@
                       "$ref": "#/components/schemas/Company"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -5615,9 +5146,7 @@
     },
     "/companies/{id}": {
       "get": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "getCompaniesById",
         "summary": "Company details",
         "parameters": [
@@ -5649,9 +5178,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -5660,10 +5187,7 @@
                       "$ref": "#/components/schemas/Company"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -5702,9 +5226,7 @@
         "security": []
       },
       "put": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "putCompaniesById",
         "summary": "Company update",
         "description": "**Role:** employer",
@@ -5739,9 +5261,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5753,9 +5273,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5767,9 +5285,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5781,9 +5297,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5795,9 +5309,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5809,9 +5321,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5823,9 +5333,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -5858,9 +5366,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -5869,10 +5375,7 @@
                       "$ref": "#/components/schemas/Company"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -5935,9 +5438,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "deleteCompaniesById",
         "summary": "Delete company",
         "description": "**Role:** employer",
@@ -5970,17 +5471,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -6045,9 +5542,7 @@
     },
     "/companies/{id}/jobs": {
       "get": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "getCompaniesByIdJobs",
         "summary": "A company's operations",
         "parameters": [
@@ -6088,12 +5583,7 @@
             "schema": {
               "default": "createdAt",
               "type": "string",
-              "enum": [
-                "createdAt",
-                "title",
-                "salaryMin",
-                "salaryMax"
-              ]
+              "enum": ["createdAt", "title", "salaryMin", "salaryMax"]
             }
           },
           {
@@ -6102,12 +5592,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           }
         ],
@@ -6129,9 +5614,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -6146,11 +5629,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -6191,9 +5670,7 @@
     },
     "/companies/my": {
       "get": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "getCompaniesMy",
         "summary": "My company",
         "description": "**Role:** employer",
@@ -6215,9 +5692,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -6226,10 +5701,7 @@
                       "$ref": "#/components/schemas/Company"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -6274,9 +5746,7 @@
     },
     "/companies/upload-logo": {
       "post": {
-        "tags": [
-          "companies"
-        ],
+        "tags": ["companies"],
         "operationId": "postCompaniesUploadLogo",
         "summary": "Upload company logo",
         "description": "**Rate limit:** uploadLimiter",
@@ -6286,9 +5756,7 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "image"
-                ],
+                "required": ["image"],
                 "properties": {
                   "image": {
                     "type": "string",
@@ -6318,9 +5786,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -6336,16 +5802,10 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "logoUrl",
-                        "publicId"
-                      ]
+                      "required": ["logoUrl", "publicId"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -6400,9 +5860,7 @@
     },
     "/groups": {
       "get": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "getGroups",
         "summary": "My group",
         "description": "`search` filters by group name. Results are sorted by the most recent message, with groups containing no messages appearing at the end.",
@@ -6435,9 +5893,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -6449,10 +5905,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -6495,9 +5948,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "postGroups",
         "summary": "Create group",
         "parameters": [
@@ -6533,9 +5984,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -6549,9 +5998,7 @@
                     }
                   }
                 },
-                "required": [
-                  "name"
-                ]
+                "required": ["name"]
               }
             }
           }
@@ -6570,9 +6017,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -6583,9 +6028,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -6609,19 +6052,11 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "id",
-                        "name",
-                        "description",
-                        "avatar"
-                      ],
+                      "required": ["id", "name", "description", "avatar"],
                       "additionalProperties": {}
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -6686,9 +6121,7 @@
     },
     "/groups/{groupId}": {
       "get": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "getGroupsByGroupId",
         "summary": "Group details",
         "parameters": [
@@ -6720,9 +6153,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -6731,10 +6162,7 @@
                       "$ref": "#/components/schemas/GroupDetail"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -6787,9 +6215,7 @@
         ]
       },
       "patch": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "patchGroupsByGroupId",
         "summary": "Group update (group admin)",
         "parameters": [
@@ -6823,9 +6249,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -6837,9 +6261,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   }
@@ -6866,9 +6288,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -6892,19 +6312,11 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "id",
-                        "name",
-                        "description",
-                        "avatar"
-                      ],
+                      "required": ["id", "name", "description", "avatar"],
                       "additionalProperties": {}
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -6959,9 +6371,7 @@
     },
     "/groups/{groupId}/invitations/accept": {
       "post": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "postGroupsByGroupIdInvitationsAccept",
         "summary": "Accept the invitation",
         "parameters": [
@@ -6993,17 +6403,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -7058,9 +6464,7 @@
     },
     "/groups/{groupId}/invitations/reject": {
       "post": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "postGroupsByGroupIdInvitationsReject",
         "summary": "Declining an invitation",
         "parameters": [
@@ -7092,17 +6496,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -7157,9 +6557,7 @@
     },
     "/groups/{groupId}/leave": {
       "post": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "postGroupsByGroupIdLeave",
         "summary": "Leave group",
         "parameters": [
@@ -7191,17 +6589,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -7256,9 +6650,7 @@
     },
     "/groups/{groupId}/media": {
       "post": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "postGroupsByGroupIdMedia",
         "summary": "Upload media for the group",
         "parameters": [
@@ -7278,9 +6670,7 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "file"
-                ],
+                "required": ["file"],
                 "properties": {
                   "file": {
                     "type": "string",
@@ -7310,9 +6700,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -7341,16 +6729,11 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "fileUrl"
-                      ],
+                      "required": ["fileUrl"],
                       "additionalProperties": {}
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -7405,9 +6788,7 @@
     },
     "/groups/{groupId}/members": {
       "post": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "postGroupsByGroupIdMembers",
         "summary": "Invite members",
         "parameters": [
@@ -7438,9 +6819,7 @@
                     }
                   }
                 },
-                "required": [
-                  "userIds"
-                ]
+                "required": ["userIds"]
               }
             }
           }
@@ -7463,9 +6842,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -7488,16 +6865,10 @@
                           }
                         }
                       },
-                      "required": [
-                        "invited",
-                        "skipped"
-                      ]
+                      "required": ["invited", "skipped"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -7552,9 +6923,7 @@
     },
     "/groups/{groupId}/members/{targetUserId}": {
       "delete": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "deleteGroupsByGroupIdMembersByTargetUserId",
         "summary": "Remove member (group admin)",
         "parameters": [
@@ -7595,17 +6964,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -7660,9 +7025,7 @@
     },
     "/groups/{groupId}/members/{targetUserId}/promote": {
       "put": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "putGroupsByGroupIdMembersByTargetUserIdPromote",
         "summary": "Promote to group admin role",
         "parameters": [
@@ -7703,17 +7066,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -7768,9 +7127,7 @@
     },
     "/groups/{groupId}/messages": {
       "get": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "getGroupsByGroupIdMessages",
         "summary": "Group messages",
         "description": "`data.{total,hasMore}` is RETAINED for compatibility; the frontend (FE) should migrate to the standard `pagination` structure and subsequently remove these two fields. `search` filters based on content.",
@@ -7833,9 +7190,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -7856,21 +7211,13 @@
                           "type": "boolean"
                         }
                       },
-                      "required": [
-                        "messages",
-                        "total",
-                        "hasMore"
-                      ]
+                      "required": ["messages", "total", "hasMore"]
                     },
                     "pagination": {
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -7923,9 +7270,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "postGroupsByGroupIdMessages",
         "summary": "Send a group message",
         "parameters": [
@@ -7964,12 +7309,7 @@
                   "type": {
                     "default": "text",
                     "type": "string",
-                    "enum": [
-                      "text",
-                      "image",
-                      "file",
-                      "video"
-                    ]
+                    "enum": ["text", "image", "file", "video"]
                   },
                   "fileUrl": {
                     "type": "string",
@@ -8013,9 +7353,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -8026,9 +7364,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -8037,10 +7373,7 @@
                       "$ref": "#/components/schemas/GroupMessage"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -8115,9 +7448,7 @@
     },
     "/groups/{groupId}/messages/{messageId}": {
       "delete": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "deleteGroupsByGroupIdMessagesByMessageId",
         "summary": "Delete group messages",
         "parameters": [
@@ -8158,17 +7489,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -8223,9 +7550,7 @@
     },
     "/groups/{groupId}/read": {
       "put": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "putGroupsByGroupIdRead",
         "summary": "Mark group as read",
         "parameters": [
@@ -8257,17 +7582,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -8322,9 +7643,7 @@
     },
     "/groups/invitations/pending": {
       "get": {
-        "tags": [
-          "groups"
-        ],
+        "tags": ["groups"],
         "operationId": "getGroupsInvitationsPending",
         "summary": "Group invitation pending",
         "responses": {
@@ -8345,9 +7664,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -8359,10 +7676,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -8397,9 +7711,7 @@
     },
     "/health": {
       "get": {
-        "tags": [
-          "system"
-        ],
+        "tags": ["system"],
         "operationId": "getHealth",
         "summary": "Liveness check",
         "security": [],
@@ -8413,9 +7725,7 @@
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "ok"
-                      ]
+                      "enum": ["ok"]
                     }
                   }
                 }
@@ -8432,9 +7742,7 @@
     },
     "/jobs": {
       "get": {
-        "tags": [
-          "jobs"
-        ],
+        "tags": ["jobs"],
         "operationId": "getJobs",
         "summary": "Job Listings (filter, sort, paginate)",
         "description": "Log in (optional) to retrieve `isSaved` / `applicationStatus` specific to the viewer. Filter `skills` using the overlap operator (&&) on the `text[]` column.",
@@ -8467,12 +7775,7 @@
             "schema": {
               "default": "createdAt",
               "type": "string",
-              "enum": [
-                "createdAt",
-                "title",
-                "salaryMin",
-                "salaryMax"
-              ]
+              "enum": ["createdAt", "title", "salaryMin", "salaryMax"]
             }
           },
           {
@@ -8481,12 +7784,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           },
           {
@@ -8584,6 +7882,15 @@
                 }
               ]
             }
+          },
+          {
+            "name": "summary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            }
           }
         ],
         "responses": {
@@ -8604,9 +7911,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -8621,11 +7926,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -8659,9 +7960,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "jobs"
-        ],
+        "tags": ["jobs"],
         "operationId": "postJobs",
         "summary": "Post a Job Opening",
         "description": "**Role:** employer",
@@ -8779,9 +8078,7 @@
                 "description": "true if this is a replayed response",
                 "schema": {
                   "type": "string",
-                  "enum": [
-                    "true"
-                  ]
+                  "enum": ["true"]
                 }
               }
             },
@@ -8792,9 +8089,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -8803,10 +8098,7 @@
                       "$ref": "#/components/schemas/Job"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -8881,9 +8173,7 @@
     },
     "/jobs/{id}": {
       "get": {
-        "tags": [
-          "jobs"
-        ],
+        "tags": ["jobs"],
         "operationId": "getJobsById",
         "summary": "Job details",
         "parameters": [
@@ -8915,9 +8205,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -8926,10 +8214,7 @@
                       "$ref": "#/components/schemas/JobWithExtras"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -8973,9 +8258,7 @@
         ]
       },
       "put": {
-        "tags": [
-          "jobs"
-        ],
+        "tags": ["jobs"],
         "operationId": "putJobsById",
         "summary": "Recruitment updates",
         "description": "**Role:** employer",
@@ -9087,9 +8370,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -9098,10 +8379,7 @@
                       "$ref": "#/components/schemas/Job"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -9164,9 +8442,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "jobs"
-        ],
+        "tags": ["jobs"],
         "operationId": "deleteJobsById",
         "summary": "Delete job posting",
         "description": "**Role:** employer",
@@ -9199,17 +8475,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -9274,9 +8546,7 @@
     },
     "/jobs/{id}/toggle-close": {
       "patch": {
-        "tags": [
-          "jobs"
-        ],
+        "tags": ["jobs"],
         "operationId": "patchJobsByIdToggleClose",
         "summary": "Close / Open Job Posting",
         "description": "**Role:** employer",
@@ -9309,9 +8579,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -9323,15 +8591,10 @@
                           "type": "boolean"
                         }
                       },
-                      "required": [
-                        "isClosed"
-                      ]
+                      "required": ["isClosed"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -9396,9 +8659,7 @@
     },
     "/jobs/employer": {
       "get": {
-        "tags": [
-          "jobs"
-        ],
+        "tags": ["jobs"],
         "operationId": "getJobsEmployer",
         "summary": "My Company's Job Listings",
         "description": "**Role:** employer",
@@ -9431,12 +8692,7 @@
             "schema": {
               "default": "createdAt",
               "type": "string",
-              "enum": [
-                "createdAt",
-                "title",
-                "salaryMin",
-                "salaryMax"
-              ]
+              "enum": ["createdAt", "title", "salaryMin", "salaryMax"]
             }
           },
           {
@@ -9445,12 +8701,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           }
         ],
@@ -9472,9 +8723,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -9489,11 +8738,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -9548,9 +8793,7 @@
     },
     "/notifications": {
       "get": {
-        "tags": [
-          "notifications"
-        ],
+        "tags": ["notifications"],
         "operationId": "getNotifications",
         "summary": "List of notifications",
         "parameters": [
@@ -9582,9 +8825,7 @@
             "schema": {
               "default": "createdAt",
               "type": "string",
-              "enum": [
-                "createdAt"
-              ]
+              "enum": ["createdAt"]
             }
           },
           {
@@ -9593,12 +8834,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           }
         ],
@@ -9620,9 +8856,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -9643,17 +8877,10 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "unreadCount"
-                      ]
+                      "required": ["unreadCount"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination",
-                    "meta"
-                  ]
+                  "required": ["success", "data", "pagination", "meta"]
                 }
               }
             }
@@ -9698,9 +8925,7 @@
     },
     "/notifications/{id}": {
       "delete": {
-        "tags": [
-          "notifications"
-        ],
+        "tags": ["notifications"],
         "operationId": "deleteNotificationsById",
         "summary": "Clear notifications",
         "parameters": [
@@ -9732,17 +8957,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -9797,9 +9018,7 @@
     },
     "/notifications/{id}/read": {
       "put": {
-        "tags": [
-          "notifications"
-        ],
+        "tags": ["notifications"],
         "operationId": "putNotificationsByIdRead",
         "summary": "Mark as read",
         "parameters": [
@@ -9831,17 +9050,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -9896,9 +9111,7 @@
     },
     "/notifications/read-all": {
       "put": {
-        "tags": [
-          "notifications"
-        ],
+        "tags": ["notifications"],
         "operationId": "putNotificationsReadAll",
         "summary": "Mark all as read",
         "responses": {
@@ -9919,17 +9132,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -9964,9 +9173,7 @@
     },
     "/notifications/unread-count": {
       "get": {
-        "tags": [
-          "notifications"
-        ],
+        "tags": ["notifications"],
         "operationId": "getNotificationsUnreadCount",
         "summary": "Number of unread notifications",
         "responses": {
@@ -9987,9 +9194,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10001,15 +9206,10 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "count"
-                      ]
+                      "required": ["count"]
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -10044,9 +9244,7 @@
     },
     "/saved-jobs/{jobId}": {
       "post": {
-        "tags": [
-          "saved-jobs"
-        ],
+        "tags": ["saved-jobs"],
         "operationId": "postSavedJobsByJobId",
         "summary": "Save job",
         "parameters": [
@@ -10078,9 +9276,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10089,10 +9285,7 @@
                       "$ref": "#/components/schemas/SavedJob"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -10145,9 +9338,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "saved-jobs"
-        ],
+        "tags": ["saved-jobs"],
         "operationId": "deleteSavedJobsByJobId",
         "summary": "Remove saved job",
         "parameters": [
@@ -10179,17 +9370,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -10244,9 +9431,7 @@
     },
     "/saved-jobs/my": {
       "get": {
-        "tags": [
-          "saved-jobs"
-        ],
+        "tags": ["saved-jobs"],
         "operationId": "getSavedJobsMy",
         "summary": "Saved jobs",
         "parameters": [
@@ -10278,10 +9463,7 @@
             "schema": {
               "default": "createdAt",
               "type": "string",
-              "enum": [
-                "createdAt",
-                "title"
-              ]
+              "enum": ["createdAt", "title"]
             }
           },
           {
@@ -10290,12 +9472,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": [
-                "asc",
-                "desc",
-                "ASC",
-                "DESC"
-              ]
+              "enum": ["asc", "desc", "ASC", "DESC"]
             }
           }
         ],
@@ -10317,9 +9494,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10334,11 +9509,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -10383,9 +9554,7 @@
     },
     "/users/{id}": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "getUsersById",
         "summary": "Public Profile",
         "description": "Field `resume` only available when the viewer is an employer or the owner.",
@@ -10429,9 +9598,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10440,10 +9607,7 @@
                       "$ref": "#/components/schemas/PublicProfile"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -10489,9 +9653,7 @@
     },
     "/users/experience": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "postUsersExperience",
         "summary": "Add Experience",
         "description": "Returns the entire experience array after adding.",
@@ -10520,9 +9682,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -10543,19 +9703,12 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   }
                 },
-                "required": [
-                  "title",
-                  "company",
-                  "description",
-                  "startDate"
-                ]
+                "required": ["title", "company", "description", "startDate"]
               }
             }
           }
@@ -10578,9 +9731,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10592,10 +9743,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -10640,9 +9788,7 @@
     },
     "/users/experience/{id}": {
       "patch": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "patchUsersExperienceById",
         "summary": "Edit Experience",
         "description": "Returns the entire experience array.",
@@ -10682,9 +9828,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -10705,9 +9849,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   }
@@ -10734,9 +9876,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10748,10 +9888,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -10804,9 +9941,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "deleteUsersExperienceById",
         "summary": "Delete Experience",
         "description": "Returns the entire experience array.",
@@ -10850,9 +9985,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10864,10 +9997,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -10922,9 +10052,7 @@
     },
     "/users/me": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "getUsersMe",
         "summary": "My Profile",
         "requestBody": {
@@ -10956,9 +10084,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -10967,10 +10093,7 @@
                       "$ref": "#/components/schemas/MyProfile"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -11015,9 +10138,7 @@
     },
     "/users/profile": {
       "patch": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "patchUsersProfile",
         "summary": "Update Profile",
         "requestBody": {
@@ -11040,9 +10161,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -11054,9 +10173,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -11068,9 +10185,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -11082,9 +10197,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -11096,19 +10209,13 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
                   "workPreference": {
                     "type": "string",
-                    "enum": [
-                      "onsite",
-                      "remote",
-                      "hybrid"
-                    ]
+                    "enum": ["onsite", "remote", "hybrid"]
                   },
                   "hourlyRateMin": {
                     "anyOf": [
@@ -11119,9 +10226,7 @@
                       {
                         "type": "string",
                         "nullable": true,
-                        "enum": [
-                          null
-                        ]
+                        "enum": [null]
                       }
                     ]
                   },
@@ -11134,9 +10239,7 @@
                       {
                         "type": "string",
                         "nullable": true,
-                        "enum": [
-                          null
-                        ]
+                        "enum": [null]
                       }
                     ]
                   },
@@ -11147,11 +10250,7 @@
                   },
                   "availabilityStatus": {
                     "type": "string",
-                    "enum": [
-                      "available",
-                      "busy",
-                      "unavailable"
-                    ]
+                    "enum": ["available", "busy", "unavailable"]
                   },
                   "skills": {
                     "maxItems": 50,
@@ -11185,9 +10284,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -11196,10 +10293,7 @@
                       "$ref": "#/components/schemas/MyProfile"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -11244,9 +10338,7 @@
     },
     "/users/projects": {
       "post": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "postUsersProjects",
         "summary": "Add Project",
         "description": "Returns the entire projects array.",
@@ -11283,9 +10375,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -11297,18 +10387,12 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   }
                 },
-                "required": [
-                  "title",
-                  "description",
-                  "technologies"
-                ]
+                "required": ["title", "description", "technologies"]
               }
             }
           }
@@ -11331,9 +10415,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -11345,10 +10427,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -11393,9 +10472,7 @@
     },
     "/users/projects/{id}": {
       "patch": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "patchUsersProjectsById",
         "summary": "Edit Project",
         "parameters": [
@@ -11442,9 +10519,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   },
@@ -11456,9 +10531,7 @@
                       },
                       {
                         "type": "string",
-                        "enum": [
-                          ""
-                        ]
+                        "enum": [""]
                       }
                     ]
                   }
@@ -11485,9 +10558,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -11499,10 +10570,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -11555,9 +10623,7 @@
         ]
       },
       "delete": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "deleteUsersProjectsById",
         "summary": "Delete Project",
         "parameters": [
@@ -11600,9 +10666,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -11614,10 +10678,7 @@
                       }
                     }
                   },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
+                  "required": ["success", "data"]
                 }
               }
             }
@@ -11672,9 +10733,7 @@
     },
     "/users/resume": {
       "delete": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "deleteUsersResume",
         "summary": "Delete CV",
         "requestBody": {
@@ -11706,17 +10765,13 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "success"
-                  ]
+                  "required": ["success"]
                 }
               }
             }
@@ -11761,9 +10816,7 @@
     },
     "/users/search": {
       "get": {
-        "tags": [
-          "users"
-        ],
+        "tags": ["users"],
         "operationId": "getUsersSearch",
         "summary": "Search users / candidates",
         "parameters": [
@@ -11842,9 +10895,7 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "enum": [
-                        true
-                      ]
+                      "enum": [true]
                     },
                     "message": {
                       "type": "string"
@@ -11891,11 +10942,7 @@
                           "workPreference": {
                             "nullable": true,
                             "type": "string",
-                            "enum": [
-                              "onsite",
-                              "remote",
-                              "hybrid"
-                            ]
+                            "enum": ["onsite", "remote", "hybrid"]
                           },
                           "hourlyRateMin": {
                             "nullable": true,
@@ -11918,11 +10965,7 @@
                           },
                           "availabilityStatus": {
                             "type": "string",
-                            "enum": [
-                              "available",
-                              "busy",
-                              "unavailable"
-                            ]
+                            "enum": ["available", "busy", "unavailable"]
                           },
                           "skills": {
                             "nullable": true,
@@ -11970,11 +11013,7 @@
                       "$ref": "#/components/schemas/PaginationMeta"
                     }
                   },
-                  "required": [
-                    "success",
-                    "data",
-                    "pagination"
-                  ]
+                  "required": ["success", "data", "pagination"]
                 }
               }
             }
@@ -12041,11 +11080,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "createdAt",
-          "expiresAt"
-        ]
+        "required": ["id", "createdAt", "expiresAt"]
       },
       "AIMatchingAnalysis": {
         "type": "object",
@@ -12099,7 +11134,31 @@
         ]
       },
       "ApiError": {
-        "$ref": "#/components/schemas/ApiError"
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [false]
+          },
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          },
+          "code": {
+            "description": "Error code readable by machines (e.g., TOKEN_EXPIRED) — only present in some errors",
+            "type": "string"
+          },
+          "requestId": {
+            "description": "Matches header X-Request-Id — sent along with error reports",
+            "type": "string"
+          }
+        },
+        "required": ["success", "message", "errors"]
       },
       "Application": {
         "type": "object",
@@ -12192,10 +11251,7 @@
                 "additionalProperties": {}
               }
             },
-            "required": [
-              "id",
-              "title"
-            ]
+            "required": ["id", "title"]
           },
           "applicant": {
             "description": "Only available in the endpoint for employers",
@@ -12221,13 +11277,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "id",
-              "name",
-              "email",
-              "avatar",
-              "resume"
-            ]
+            "required": ["id", "name", "email", "avatar", "resume"]
           }
         },
         "required": [
@@ -12313,10 +11363,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "portal_news",
-              "industry_news"
-            ]
+            "enum": ["portal_news", "industry_news"]
           },
           "isActive": {
             "type": "boolean"
@@ -12368,11 +11415,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "draft",
-              "published",
-              "archived"
-            ]
+            "enum": ["draft", "published", "archived"]
           },
           "viewCount": {
             "type": "integer"
@@ -12405,10 +11448,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "id",
-              "name"
-            ]
+            "required": ["id", "name"]
           },
           "category": {
             "allOf": [
@@ -12461,11 +11501,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "slug"
-        ],
+        "required": ["id", "name", "slug"],
         "additionalProperties": {}
       },
       "Company": {
@@ -12551,11 +11587,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "id",
-              "name",
-              "email"
-            ]
+            "required": ["id", "name", "email"]
           }
         },
         "required": [
@@ -12599,13 +11631,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "logo",
-          "industry",
-          "size"
-        ]
+        "required": ["id", "name", "logo", "industry", "size"]
       },
       "Conversation": {
         "type": "object",
@@ -12673,12 +11699,7 @@
                 "format": "email"
               }
             },
-            "required": [
-              "id",
-              "name",
-              "avatar",
-              "email"
-            ]
+            "required": ["id", "name", "avatar", "email"]
           },
           "lastMessage": {
             "nullable": true,
@@ -12726,11 +11747,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "text",
-              "image",
-              "file"
-            ]
+            "enum": ["text", "image", "file"]
           },
           "fileUrl": {
             "nullable": true,
@@ -12797,11 +11814,7 @@
                     "type": "number"
                   }
                 },
-                "required": [
-                  "activeJobs",
-                  "applications",
-                  "totalHired"
-                ],
+                "required": ["activeJobs", "applications", "totalHired"],
                 "description": "% change over the last 7 days compared to the preceding 7 days"
               }
             },
@@ -12891,12 +11904,7 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "id",
-                        "name",
-                        "email",
-                        "avatar"
-                      ]
+                      "required": ["id", "name", "email", "avatar"]
                     },
                     "job": {
                       "nullable": true,
@@ -12910,10 +11918,7 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "id",
-                        "title"
-                      ]
+                      "required": ["id", "title"]
                     }
                   },
                   "required": [
@@ -12927,16 +11932,10 @@
                 }
               }
             },
-            "required": [
-              "recentJobs",
-              "recentApplications"
-            ]
+            "required": ["recentJobs", "recentApplications"]
           }
         },
-        "required": [
-          "counts",
-          "data"
-        ]
+        "required": ["counts", "data"]
       },
       "Experience": {
         "type": "object",
@@ -12963,13 +11962,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "title",
-          "company",
-          "description",
-          "startDate"
-        ]
+        "required": ["id", "title", "company", "description", "startDate"]
       },
       "FieldError": {
         "type": "object",
@@ -12983,10 +11976,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "field",
-          "message"
-        ]
+        "required": ["field", "message"]
       },
       "GroupDetail": {
         "type": "object",
@@ -13017,10 +12007,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "id",
-              "name"
-            ]
+            "required": ["id", "name"]
           },
           "members": {
             "type": "array",
@@ -13065,10 +12052,7 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "id",
-                    "name"
-                  ]
+                  "required": ["id", "name"]
                 }
               },
               "required": [
@@ -13126,12 +12110,7 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "text",
-              "image",
-              "file",
-              "video"
-            ]
+            "enum": ["text", "image", "file", "video"]
           },
           "fileUrl": {
             "nullable": true,
@@ -13173,13 +12152,7 @@
                 "type": "boolean"
               }
             },
-            "required": [
-              "id",
-              "content",
-              "senderId",
-              "senderName",
-              "isDeleted"
-            ]
+            "required": ["id", "content", "senderId", "senderName", "isDeleted"]
           },
           "seenBy": {
             "type": "array",
@@ -13195,10 +12168,7 @@
                   "format": "date-time"
                 }
               },
-              "required": [
-                "userId",
-                "seenAt"
-              ]
+              "required": ["userId", "seenAt"]
             }
           },
           "seenByMe": {
@@ -13233,10 +12203,7 @@
       },
       "GroupRole": {
         "type": "string",
-        "enum": [
-          "admin",
-          "member"
-        ]
+        "enum": ["admin", "member"]
       },
       "GroupSummary": {
         "type": "object",
@@ -13303,13 +12270,7 @@
                   "$ref": "#/components/schemas/GroupRole"
                 }
               },
-              "required": [
-                "id",
-                "name",
-                "avatar",
-                "email",
-                "role"
-              ]
+              "required": ["id", "name", "avatar", "email", "role"]
             }
           },
           "createdAt": {
@@ -13428,14 +12389,7 @@
       },
       "JobLevel": {
         "type": "string",
-        "enum": [
-          "Intern",
-          "Fresher",
-          "Junior",
-          "Middle",
-          "Senior",
-          "Lead"
-        ]
+        "enum": ["Intern", "Fresher", "Junior", "Middle", "Senior", "Lead"]
       },
       "JobType": {
         "type": "string",
@@ -13590,11 +12544,7 @@
           "workPreference": {
             "nullable": true,
             "type": "string",
-            "enum": [
-              "onsite",
-              "remote",
-              "hybrid"
-            ]
+            "enum": ["onsite", "remote", "hybrid"]
           },
           "hourlyRateMin": {
             "nullable": true,
@@ -13617,11 +12567,7 @@
           },
           "availabilityStatus": {
             "type": "string",
-            "enum": [
-              "available",
-              "busy",
-              "unavailable"
-            ]
+            "enum": ["available", "busy", "unavailable"]
           },
           "skills": {
             "nullable": true,
@@ -13746,14 +12692,38 @@
       },
       "NotificationType": {
         "type": "string",
-        "enum": [
-          "application_status_updated",
-          "job_applied",
-          "job_saved"
-        ]
+        "enum": ["application_status_updated", "job_applied", "job_saved"]
       },
       "PaginationMeta": {
-        "$ref": "#/components/schemas/PaginationMeta"
+        "type": "object",
+        "properties": {
+          "currentPage": {
+            "type": "integer"
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasNextPage": {
+            "type": "boolean"
+          },
+          "hasPrevPage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currentPage",
+          "totalPages",
+          "total",
+          "limit",
+          "hasNextPage",
+          "hasPrevPage"
+        ]
       },
       "PendingInvitation": {
         "type": "object",
@@ -13816,12 +12786,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "title",
-          "description",
-          "technologies"
-        ]
+        "required": ["id", "title", "description", "technologies"]
       },
       "PublicProfile": {
         "type": "object",
@@ -13859,11 +12824,7 @@
           "workPreference": {
             "nullable": true,
             "type": "string",
-            "enum": [
-              "onsite",
-              "remote",
-              "hybrid"
-            ]
+            "enum": ["onsite", "remote", "hybrid"]
           },
           "hourlyRateMin": {
             "nullable": true,
@@ -13886,11 +12847,7 @@
           },
           "availabilityStatus": {
             "type": "string",
-            "enum": [
-              "available",
-              "busy",
-              "unavailable"
-            ]
+            "enum": ["available", "busy", "unavailable"]
           },
           "skills": {
             "nullable": true,
@@ -14021,13 +12978,7 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "jobId",
-          "jobseekerId",
-          "createdAt",
-          "updatedAt"
-        ]
+        "required": ["id", "jobId", "jobseekerId", "createdAt", "updatedAt"]
       },
       "UserRef": {
         "type": "object",
@@ -14044,19 +12995,11 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "avatar"
-        ]
+        "required": ["id", "name", "avatar"]
       },
       "UserRole": {
         "type": "string",
-        "enum": [
-          "jobseeker",
-          "employer",
-          "admin"
-        ]
+        "enum": ["jobseeker", "employer", "admin"]
       }
     },
     "securitySchemes": {
