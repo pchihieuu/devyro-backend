@@ -8,10 +8,18 @@ import { createAdapter } from "@socket.io/redis-adapter";
 import { redisClient } from "../config/redis.config";
 import { groupChatRepository } from "../repositories/group-chat.repository";
 import { logger } from "../utils/logger";
+import { getAllowedOrigins } from "../utils/origins.util";
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
 }
+/**
+ * Presence ("online"/"offline") đang broadcast cho MỌI socket → lộ trạng thái
+ * toàn bộ user. Đặt WS_PRESENCE_BROADCAST=false để tắt khi FE không cần chấm xanh
+ * toàn cục (mặc định true để giữ hành vi hiện tại).
+ */
+const PRESENCE_BROADCAST = process.env.WS_PRESENCE_BROADCAST !== "false";
+
 export class WebSocketService {
   private io: SocketIOServer;
   private userSockets: Map<string, string> = new Map();
@@ -21,7 +29,8 @@ export class WebSocketService {
   constructor(server: HTTPServer) {
     this.io = new SocketIOServer(server, {
       cors: {
-        origin: process.env.CLIENT_URL,
+        // Cùng danh sách với HTTP CORS (trước đây chỉ CLIENT_URL → lệch khi có nhiều domain).
+        origin: getAllowedOrigins(),
         credentials: true,
       },
       // Khai báo tường minh (thay vì để default 25000/20000ms) để dễ đối
@@ -44,7 +53,10 @@ export class WebSocketService {
   private attachRedisAdapter() {
     const pub = redisClient.duplicate();
     const sub = redisClient.duplicate();
-    for (const [name, client] of [["pub", pub], ["sub", sub]] as const) {
+    for (const [name, client] of [
+      ["pub", pub],
+      ["sub", sub],
+    ] as const) {
       client.on("error", (err) =>
         logger.error(`[socket.io redis ${name}] ${err.message}`)
       );
@@ -89,7 +101,9 @@ export class WebSocketService {
       if (socket.userId) {
         this.userSockets.set(socket.userId, socket.id);
         socket.join(`user:${socket.userId}`);
-        this.io.emit("user:online", { userId: socket.userId });
+        if (PRESENCE_BROADCAST) {
+          this.io.emit("user:online", { userId: socket.userId });
+        }
 
         // ✅ Debounce sync — tránh hammer DB khi reconnect liên tục
         const existing = this.syncDebounce.get(socket.userId);
@@ -203,7 +217,9 @@ export class WebSocketService {
             this.userSockets.get(socket.userId) === socket.id;
           if (isCurrentSocket) {
             this.userSockets.delete(socket.userId);
-            this.io.emit("user:offline", { userId: socket.userId });
+            if (PRESENCE_BROADCAST) {
+              this.io.emit("user:offline", { userId: socket.userId });
+            }
           } else {
             console.log(
               `Stale socket disconnect ignored for ${socket.userId} — a newer connection is already active`
