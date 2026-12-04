@@ -1,0 +1,34 @@
+# Cập nhật dependency tự động. Gom theo nhóm để mỗi tuần chỉ có vài PR thay vì hàng chục.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Bản vá/minor của dependency chạy ở production gom thành 1 PR
+      prod-patch-minor:
+        dependency-type: production
+        update-types: [patch, minor]
+      dev-patch-minor:
+        dependency-type: development
+        update-types: [patch, minor]
+    # Nâng MAJOR (vd Sentry 9→11, node-cron 3→4) chỉ khi chủ động làm, tránh PR lớn bất ngờ
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

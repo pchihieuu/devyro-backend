@@ -7984,6 +7984,7 @@
                   },
                   "fileSize": {
                     "type": "integer",
+                    "minimum": 0,
                     "exclusiveMinimum": true
                   },
                   "fileMimeType": {
@@ -12098,37 +12099,7 @@
         ]
       },
       "ApiError": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean",
-            "enum": [
-              false
-            ]
-          },
-          "message": {
-            "type": "string"
-          },
-          "errors": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldError"
-            }
-          },
-          "code": {
-            "description": "Error code readable by machines (e.g., TOKEN_EXPIRED) — only present in some errors",
-            "type": "string"
-          },
-          "requestId": {
-            "description": "Matches header X-Request-Id — sent along with error reports",
-            "type": "string"
-          }
-        },
-        "required": [
-          "success",
-          "message",
-          "errors"
-        ]
+        "$ref": "#/components/schemas/ApiError"
       },
       "Application": {
         "type": "object",
@@ -13782,35 +13753,7 @@
         ]
       },
       "PaginationMeta": {
-        "type": "object",
-        "properties": {
-          "currentPage": {
-            "type": "integer"
-          },
-          "totalPages": {
-            "type": "integer"
-          },
-          "total": {
-            "type": "integer"
-          },
-          "limit": {
-            "type": "integer"
-          },
-          "hasNextPage": {
-            "type": "boolean"
-          },
-          "hasPrevPage": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "currentPage",
-          "totalPages",
-          "total",
-          "limit",
-          "hasNextPage",
-          "hasPrevPage"
-        ]
+        "$ref": "#/components/schemas/PaginationMeta"
       },
       "PendingInvitation": {
         "type": "object",
