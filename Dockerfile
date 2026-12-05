@@ -1,4 +1,4 @@
-FROM node:20-alpine AS development
+FROM node:22-alpine AS development
 
 WORKDIR /usr/src/app
 
@@ -13,9 +13,9 @@ EXPOSE 5000
 ENTRYPOINT ["./entrypoint.sh"]
 
 
-# Production
+# ───────────────────────── Production ─────────────────────────
 # docker build --target production -t devyro-api .
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -23,8 +23,9 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
 
-FROM node:20-alpine AS production
-ENV NODE_ENV=production
+FROM node:22-alpine AS production
+ENV NODE_ENV=production \
+    TZ=UTC
 WORKDIR /app
 # tini: PID 1 đúng nghĩa — chuyển SIGTERM cho Node (graceful shutdown) và gom zombie.
 RUN apk add --no-cache tini
