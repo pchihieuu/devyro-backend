@@ -130,7 +130,34 @@ const validateEnv = (): void => {
   }
 };
 
+/**
+ * Cấu hình yếu ở production: mặc định chỉ CẢNH BÁO (không làm sập deployment
+ * hiện tại); đặt ENV_STRICT=true để biến thành lỗi và dừng khởi động.
+ */
+const checkProductionHardening = (): void => {
+  if (process.env.NODE_ENV !== "production") return;
+  const problems: string[] = [];
+  const access = process.env.JWT_SECRET || "";
+  const refresh = process.env.JWT_REFRESH_SECRET || "";
+  if (access.length < 32) problems.push("JWT_SECRET ngắn hơn 32 ký tự");
+  if (refresh.length < 32)
+    problems.push("JWT_REFRESH_SECRET ngắn hơn 32 ký tự");
+  if (access && access === refresh) {
+    problems.push("JWT_SECRET trùng JWT_REFRESH_SECRET");
+  }
+  if (!process.env.CORS_ORIGIN && !process.env.CLIENT_URL) {
+    problems.push(
+      "CORS_ORIGIN/CLIENT_URL chưa đặt (đang dùng origin mặc định)"
+    );
+  }
+  if (problems.length === 0) return;
+  const message = `Cấu hình production chưa an toàn: ${problems.join("; ")}`;
+  if (process.env.ENV_STRICT === "true") throw new Error(message);
+  console.warn(`[env] ${message}`);
+};
+
 validateEnv();
+checkProductionHardening();
 
 const positiveInt = (value: string | undefined, fallback: number): number => {
   const n = parseInt(value ?? "", 10);
@@ -182,10 +209,7 @@ export const config: AppConfig = {
     apiKey: process.env.GEMINI_API_KEY as string,
   },
   cors: {
-    origin:
-      process.env.CORS_ORIGIN ||
-      process.env.CLIENT_URL ||
-      "https://devyro.vercel.app",
+    origin: process.env.CORS_ORIGIN || process.env.CLIENT_URL || "",
     credentials: true,
   },
   rateLimit: {

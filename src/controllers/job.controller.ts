@@ -56,6 +56,7 @@ export const getJobs = asyncHandler<
     limit,
     sortBy,
     order,
+    summary,
   } = req.validatedQuery;
 
   const filters = {
@@ -71,7 +72,7 @@ export const getJobs = asyncHandler<
   };
   const pagination: PaginationOptions = { page, limit, sortBy, order };
 
-  const result = await jobService.getJobs(filters, pagination);
+  const result = await jobService.getJobs(filters, pagination, { summary });
 
   ApiResponse.paginated(res, result);
 });

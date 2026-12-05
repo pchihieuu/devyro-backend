@@ -12,7 +12,9 @@ import {
   closeDatabase,
   initializeDatabase,
 } from "./config/database.initializer";
-import { initializeWebSocket } from "./services/websocket.service";
+import { initializeWebSocket, getWebSocketService } from "./services/websocket.service";
+import { redisClient } from "./config/redis.config";
+import { lifecycle } from "./lifecycle";
 import { mqService } from "./services/message-queue.service";
 import { startAllWorkers } from "./workers/chat";
 import { outboxRelay } from "./workers/outbox-relay";
@@ -22,6 +24,11 @@ import { setupScheduledJobs } from "./jobs/scheduledJobs";
 const PORT = process.env.PORT || 5000;
 
 const httpServer = createServer(app);
+
+// Nằm sau Nginx/LB (idle timeout thường 60s): keep-alive của Node phải DÀI HƠN,
+// nếu không Node đóng socket trước LB → 502 ngẫu nhiên. headersTimeout > keepAlive.
+httpServer.keepAliveTimeout = Number(process.env.KEEP_ALIVE_TIMEOUT_MS) || 65_000;
+httpServer.headersTimeout = httpServer.keepAliveTimeout + 1_000;
 
 const startServer = async () => {
   try {
@@ -51,43 +58,69 @@ const startServer = async () => {
       console.log(`🚀 Server is running on port ${PORT}`);
     });
 
-    // Graceful shutdown
+    // Graceful shutdown. Thứ tự quan trọng:
+    //  1. readiness → 503 (LB ngừng route), ngừng nhận kết nối mới
+    //  2. dừng outbox relay (đợi vòng đang publish xong)
+    //  3. đóng Socket.IO (ngắt websocket — nếu không httpServer.close() chờ mãi)
+    //  4. đóng MQ → DB → Redis, flush Sentry/OTel
+    let shuttingDown = false;
     const gracefulShutdown = async (signal: string) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      lifecycle.shuttingDown = true;
       console.log(`\nReceived ${signal}. Shutting down gracefully...`);
 
-      httpServer.close(async () => {
-        console.log("HTTP server closed.");
-
-        try {
-          // Dừng relay trước (đợi vòng đang publish xong), rồi mới đóng MQ
-          await outboxRelay.stop();
-          // Đóng MQ trước để workers không nhận message mới
-          await mqService.close();
-          await closeDatabase();
-          await flushSentry();
-          await shutdownTracing();
-          console.log("Shutdown complete.");
-          process.exit(0);
-        } catch (error) {
-          console.error("Error during shutdown:", error);
-          process.exit(1);
-        }
-      });
-
-      // Force kill sau 10s nếu shutdown bị kẹt
+      const forceMs = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 25_000;
       setTimeout(() => {
         console.error("Forced shutdown after timeout");
         process.exit(1);
-      }, 10_000);
+      }, forceMs).unref();
+
+      try {
+        // Cho LB thời gian thấy readiness 503 trước khi ngắt (đặt >0 khi có LB).
+        const drainMs = Number(process.env.SHUTDOWN_DRAIN_MS) || 0;
+        if (drainMs > 0) await new Promise((r) => setTimeout(r, drainMs));
+
+        const httpClosed = new Promise<void>((resolve) =>
+          httpServer.close(() => resolve())
+        );
+        httpServer.closeIdleConnections?.();
+
+        await outboxRelay.stop();
+        await getWebSocketService().close();
+        await httpClosed;
+        console.log("HTTP server closed.");
+
+        await mqService.close();
+        await closeDatabase();
+        await redisClient.quit().catch(() => undefined);
+        await flushSentry();
+        await shutdownTracing();
+        console.log("Shutdown complete.");
+        process.exit(0);
+      } catch (error) {
+        console.error("Error during shutdown:", error);
+        process.exit(1);
+      }
     };
 
-    process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
-    process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+    process.on("SIGTERM", () => void gracefulShutdown("SIGTERM"));
+    process.on("SIGINT", () => void gracefulShutdown("SIGINT"));
 
-    // Bắt unhandled rejection để không crash server im lặng
+    // Promise bị bỏ quên: log + báo Sentry, process vẫn chạy.
     process.on("unhandledRejection", (reason) => {
       console.error("Unhandled Rejection:", reason);
       captureError(reason);
+    });
+
+    // Exception không bắt được: state process không còn đáng tin → báo lỗi,
+    // flush rồi thoát để orchestrator (Docker/Render) khởi động lại sạch.
+    process.on("uncaughtException", (error) => {
+      console.error("Uncaught Exception:", error);
+      captureError(error);
+      void flushSentry()
+        .catch(() => undefined)
+        .finally(() => process.exit(1));
     });
   } catch (error) {
     console.error("Failed to start server:", error);

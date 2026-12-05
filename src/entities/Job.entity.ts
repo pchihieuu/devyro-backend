@@ -33,6 +33,9 @@ export enum JobLevel {
   LEAD = "Lead",
 }
 
+@Index("IDX_jobs_title_trgm", { synchronize: false })
+@Index("IDX_jobs_location_trgm", { synchronize: false })
+@Index("IDX_jobs_open_created_id", { synchronize: false })
 @Entity("jobs")
 @Index(["title", "location", "category"])
 @Index("IDX_jobs_skills_gin", { synchronize: false })

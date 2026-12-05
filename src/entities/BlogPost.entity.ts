@@ -10,6 +10,7 @@ import {
   JoinTable,
   JoinColumn,
   OneToMany,
+  Index,
 } from "typeorm";
 import { User } from "./User.entity";
 import { BlogCategory } from "./BlogCategory.entity";
@@ -22,6 +23,9 @@ export enum BlogPostStatus {
   ARCHIVED = "archived",
 }
 
+@Index("IDX_blog_posts_title_trgm", { synchronize: false })
+@Index("IDX_blog_posts_excerpt_trgm", { synchronize: false })
+@Index("IDX_blog_posts_published_at", { synchronize: false })
 @Entity("blog_posts")
 export class BlogPost {
   @PrimaryGeneratedColumn("uuid")

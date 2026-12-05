@@ -128,7 +128,11 @@ export class AnalyticsRepository {
       ])
       .where("job.companyId = :companyId", { companyId })
       .orderBy("app.createdAt", "DESC")
-      .take(take)
+      .addOrderBy("app.id", "DESC") // tie-breaker: thứ tự ổn định khi trùng createdAt
+      // `.limit()` thay vì `.take()`: job/applicant đều là ManyToOne (không nhân
+      // dòng) nên LIMIT trực tiếp là đúng. `.take()` + join khiến TypeORM chạy 2
+      // query (SELECT DISTINCT id … rồi SELECT … WHERE id IN …).
+      .limit(take)
       .getMany() as Promise<RecentApplication[]>;
   }
 }
