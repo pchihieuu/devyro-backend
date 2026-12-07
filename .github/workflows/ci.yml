@@ -131,3 +131,5 @@ jobs:
           DB_USERNAME: ci
           DB_PASSWORD: ci
           DB_DATABASE: ci
+          POSTGRES_EXPORTER_DSN: postgresql://ci:ci@db:5432/ci?sslmode=disable
+          GRAFANA_ADMIN_PASSWORD: ci
