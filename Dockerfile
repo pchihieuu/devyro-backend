@@ -1,4 +1,4 @@
-FROM node:22-alpine AS development
+FROM node:25-alpine AS development
 
 WORKDIR /usr/src/app
 
@@ -15,7 +15,7 @@ ENTRYPOINT ["./entrypoint.sh"]
 
 # ───────────────────────── Production ─────────────────────────
 # docker build --target production -t devyro-api .
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -23,7 +23,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
 
-FROM node:22-alpine AS production
+FROM node:25-alpine AS production
 ENV NODE_ENV=production \
     TZ=UTC
 WORKDIR /app
