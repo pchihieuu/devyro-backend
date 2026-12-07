@@ -47,11 +47,46 @@ if (!isProduction) {
   console.log("DB_DATABASE:", config.database.database);
 }
 
+/**
+ * TLS tới PostgreSQL, chọn bằng DB_SSL:
+ *  - "false"      : không TLS (Postgres trong cùng mạng Docker nội bộ).
+ *  - "verify"     : TLS + xác thực chứng chỉ (khuyên dùng). Đặt DB_SSL_CA = PEM
+ *                   (hoặc base64 của PEM) nếu CA không nằm trong store hệ thống,
+ *                   vd Supabase: tải CA từ dashboard.
+ *  - "no-verify"  : TLS nhưng KHÔNG xác thực chứng chỉ (dễ bị MITM). Mặc định khi
+ *                   không đặt, để không làm hỏng deployment hiện tại.
+ */
+function buildSslOptions():
+  | boolean
+  | { rejectUnauthorized: boolean; ca?: string } {
+  const mode = (process.env.DB_SSL || "no-verify").toLowerCase();
+  if (mode === "false") return false;
+  if (mode === "verify") {
+    const raw = process.env.DB_SSL_CA;
+    const ca = raw
+      ? raw.includes("BEGIN CERTIFICATE")
+        ? raw.replace(/\\n/g, "\n")
+        : Buffer.from(raw, "base64").toString("utf8")
+      : undefined;
+    return { rejectUnauthorized: true, ...(ca ? { ca } : {}) };
+  }
+  if (isProduction) {
+    console.warn(
+      "[db] TLS không xác thực chứng chỉ (DB_SSL=no-verify). Đặt DB_SSL=verify + DB_SSL_CA khi có thể."
+    );
+  }
+  return { rejectUnauthorized: false };
+}
+
 const baseConfig: Partial<DataSourceOptions> = {
   type: "postgres",
   synchronize: false,
   logging: !isProduction,
   migrationsTableName: "migrations",
+  // "each": mỗi migration một transaction riêng. Bắt buộc để migration có thể đặt
+  // `transaction = false` (CREATE INDEX CONCURRENTLY không chạy được trong transaction);
+  // chế độ mặc định "all" cấm ghi đè đó.
+  migrationsTransactionMode: "each",
   subscribers: [],
 };
 
@@ -100,14 +135,21 @@ const productionConfig: DataSourceOptions = {
         password: config.database.password,
         database: config.database.database,
       }),
-  ssl: {
-    rejectUnauthorized: false,
-  },
+  ssl: buildSslOptions(),
   extra: {
-    connectionTimeoutMillis: 30000,
+    // Fail nhanh khi pool/DB nghẽn thay vì treo request 30s.
+    connectionTimeoutMillis: parsePositiveInt(
+      process.env.DB_CONNECT_TIMEOUT_MS,
+      5_000
+    ),
     query_timeout: statementTimeoutMs,
     statement_timeout: statementTimeoutMs,
-    max: 10,
+    // Transaction bỏ quên (vd quên commit/await treo) giữ connection + lock.
+    idle_in_transaction_session_timeout: parsePositiveInt(
+      process.env.DB_IDLE_TX_TIMEOUT_MS,
+      15_000
+    ),
+    max: parsePositiveInt(process.env.DB_POOL_MAX, 10),
     idleTimeoutMillis: 30000,
   },
   entities: ["dist/entities/**/*.entity.js"],

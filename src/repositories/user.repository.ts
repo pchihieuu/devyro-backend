@@ -1,6 +1,7 @@
 import { Repository } from "typeorm";
 import { AppDataSource } from "../config/database.config";
 import { User } from "../entities/User.entity";
+import { containsPattern } from "../utils/like.util";
 
 const MY_PROFILE_SELECT = {
   id: true,
@@ -79,7 +80,7 @@ export class UserRepository {
       .where("user.id != :excludeUserId", { excludeUserId })
       .andWhere(
         "(user.name ILIKE :q OR user.email ILIKE :q OR user.username ILIKE :q)",
-        { q: `%${query}%` }
+        { q: containsPattern(query) }
       );
 
     if (skills && skills.length > 0) {

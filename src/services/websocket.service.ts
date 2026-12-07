@@ -4,19 +4,33 @@ import { Server as HTTPServer } from "http";
 import { authenticateAccessToken } from "./access-token-auth.service";
 import { groupChatService } from "./group-chat.service";
 import { NotificationWSPayload } from "../types/notification.types";
+import { createAdapter } from "@socket.io/redis-adapter";
+import { redisClient } from "../config/redis.config";
+import { groupChatRepository } from "../repositories/group-chat.repository";
+import { logger } from "../utils/logger";
+import { getAllowedOrigins } from "../utils/origins.util";
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
 }
+/**
+ * Presence ("online"/"offline") đang broadcast cho MỌI socket → lộ trạng thái
+ * toàn bộ user. Đặt WS_PRESENCE_BROADCAST=false để tắt khi FE không cần chấm xanh
+ * toàn cục (mặc định true để giữ hành vi hiện tại).
+ */
+const PRESENCE_BROADCAST = process.env.WS_PRESENCE_BROADCAST !== "false";
+
 export class WebSocketService {
   private io: SocketIOServer;
   private userSockets: Map<string, string> = new Map();
   private syncDebounce: Map<string, NodeJS.Timeout> = new Map();
+  private adapterClients: Array<{ quit(): Promise<unknown> }> = [];
 
   constructor(server: HTTPServer) {
     this.io = new SocketIOServer(server, {
       cors: {
-        origin: process.env.CLIENT_URL,
+        // Cùng danh sách với HTTP CORS (trước đây chỉ CLIENT_URL → lệch khi có nhiều domain).
+        origin: getAllowedOrigins(),
         credentials: true,
       },
       // Khai báo tường minh (thay vì để default 25000/20000ms) để dễ đối
@@ -26,8 +40,35 @@ export class WebSocketService {
       pingTimeout: 20000,
     });
 
+    this.attachRedisAdapter();
     this.setupMiddleware();
     this.setupConnectionHandlers();
+  }
+
+  /**
+   * Redis adapter: `io.to(room).emit()` từ BẤT KỲ instance nào (vd worker
+   * consume `group.message` ở instance A) đều tới socket của member đang nối
+   * vào instance B. Thiếu adapter thì chạy >1 instance sẽ rơi tin nhắn.
+   */
+  private attachRedisAdapter() {
+    const pub = redisClient.duplicate();
+    const sub = redisClient.duplicate();
+    for (const [name, client] of [
+      ["pub", pub],
+      ["sub", sub],
+    ] as const) {
+      client.on("error", (err) =>
+        logger.error(`[socket.io redis ${name}] ${err.message}`)
+      );
+    }
+    this.adapterClients = [pub, sub];
+    this.io.adapter(createAdapter(pub, sub));
+  }
+
+  /** Đóng sạch Socket.IO + kết nối adapter khi shutdown. */
+  public async close(): Promise<void> {
+    await new Promise<void>((resolve) => this.io.close(() => resolve()));
+    await Promise.allSettled(this.adapterClients.map((c) => c.quit()));
   }
 
   private setupMiddleware() {
@@ -60,7 +101,9 @@ export class WebSocketService {
       if (socket.userId) {
         this.userSockets.set(socket.userId, socket.id);
         socket.join(`user:${socket.userId}`);
-        this.io.emit("user:online", { userId: socket.userId });
+        if (PRESENCE_BROADCAST) {
+          this.io.emit("user:online", { userId: socket.userId });
+        }
 
         // ✅ Debounce sync — tránh hammer DB khi reconnect liên tục
         const existing = this.syncDebounce.get(socket.userId);
@@ -78,7 +121,7 @@ export class WebSocketService {
 
       // Typing indicators — real-time, same-instance relay, NOT queued
       socket.on("typing:start", (data: { receiverId: string }) => {
-        if (socket.userId) {
+        if (socket.userId && typeof data?.receiverId === "string") {
           this.io.to(`user:${data.receiverId}`).emit("typing:start", {
             userId: socket.userId,
           });
@@ -86,7 +129,7 @@ export class WebSocketService {
       });
 
       socket.on("typing:stop", (data: { receiverId: string }) => {
-        if (socket.userId) {
+        if (socket.userId && typeof data?.receiverId === "string") {
           this.io.to(`user:${data.receiverId}`).emit("typing:stop", {
             userId: socket.userId,
           });
@@ -95,7 +138,8 @@ export class WebSocketService {
 
       // Group typing indicators
       socket.on("group:typing:start", (data: { groupId: string }) => {
-        if (socket.userId) {
+        // Chỉ relay nếu socket đã được duyệt vào room (xem group:join:room).
+        if (socket.userId && socket.rooms.has(`group:${data?.groupId}`)) {
           socket.to(`group:${data.groupId}`).emit("group:typing:start", {
             groupId: data.groupId,
             userId: socket.userId,
@@ -104,7 +148,8 @@ export class WebSocketService {
       });
 
       socket.on("group:typing:stop", (data: { groupId: string }) => {
-        if (socket.userId) {
+        // Chỉ relay nếu socket đã được duyệt vào room (xem group:join:room).
+        if (socket.userId && socket.rooms.has(`group:${data?.groupId}`)) {
           socket.to(`group:${data.groupId}`).emit("group:typing:stop", {
             groupId: data.groupId,
             userId: socket.userId,
@@ -113,11 +158,37 @@ export class WebSocketService {
       });
 
       // Join group socket room (called after accepting invitation)
-      socket.on("group:join:room", (data: { groupId: string }) => {
-        if (socket.userId) {
-          socket.join(`group:${data.groupId}`);
+      // SECURITY: phải là member ACTIVE mới được join room — trước đây bất kỳ
+      // user đăng nhập nào cũng nghe được tin nhắn của group bất kỳ.
+      socket.on(
+        "group:join:room",
+        async (
+          data: { groupId?: string },
+          ack?: (result: { ok: boolean }) => void
+        ) => {
+          const reply = (ok: boolean) =>
+            typeof ack === "function" ? ack({ ok }) : undefined;
+          try {
+            const groupId = data?.groupId;
+            if (!socket.userId || typeof groupId !== "string" || !groupId) {
+              return reply(false);
+            }
+            const membership = await groupChatRepository.findActiveMembership(
+              socket.userId,
+              groupId
+            );
+            if (!membership) return reply(false);
+            await socket.join(`group:${groupId}`);
+            reply(true);
+          } catch (err) {
+            logger.warn("group:join:room failed", {
+              userId: socket.userId,
+              error: err instanceof Error ? err.message : String(err),
+            });
+            reply(false);
+          }
         }
-      });
+      );
 
       socket.on("group:leave:room", (data: { groupId: string }) => {
         if (socket.userId) {
@@ -146,7 +217,9 @@ export class WebSocketService {
             this.userSockets.get(socket.userId) === socket.id;
           if (isCurrentSocket) {
             this.userSockets.delete(socket.userId);
-            this.io.emit("user:offline", { userId: socket.userId });
+            if (PRESENCE_BROADCAST) {
+              this.io.emit("user:offline", { userId: socket.userId });
+            }
           } else {
             console.log(
               `Stale socket disconnect ignored for ${socket.userId} — a newer connection is already active`
@@ -166,7 +239,9 @@ export class WebSocketService {
     const room = `user:${userId}`;
     const socketsInRoom = this.io.sockets.adapter.rooms.get(room);
     console.log(
-      `[sendToUser] event=${event} userId=${userId} sockets=${socketsInRoom?.size ?? 0}`
+      `[sendToUser] event=${event} userId=${userId} sockets=${
+        socketsInRoom?.size ?? 0
+      }`
     );
     this.io.to(room).emit(event, data);
   }
@@ -179,7 +254,9 @@ export class WebSocketService {
     const room = `group:${groupId}`;
     const sockets = this.io.sockets.adapter.rooms.get(room);
     console.log(
-      `[sendToGroup] event=${event} groupId=${groupId} sockets_in_room=${sockets?.size ?? 0}`
+      `[sendToGroup] event=${event} groupId=${groupId} sockets_in_room=${
+        sockets?.size ?? 0
+      }`
     );
     this.io.to(room).emit(event, data);
   }

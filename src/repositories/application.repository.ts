@@ -1,6 +1,6 @@
 import { AppDataSource } from "../config/database.config";
 import { Application, ApplicationStatus } from "../entities/Application.entity";
-import { FindOptionsWhere, Not } from "typeorm";
+import { In, FindOptionsWhere, Not } from "typeorm";
 import { getSkip } from "../utils/pagination.util";
 import { GetMyApplicationsQuery } from "../validators/application.validator";
 
@@ -126,14 +126,44 @@ export class ApplicationRepository {
       ? { applicantId, status }
       : { applicantId, status: Not(ApplicationStatus.WITHDRAWN) };
 
-    return this.repo.findAndCount({
-      where,
+    return this.pageWithRelations(where, sortBy, order, page, limit);
+  }
+
+  /**
+   * Phân trang 2 bước thay cho `findAndCount({ relations, skip, take })`: TypeORM sinh
+   * `SELECT DISTINCT … (subquery mọi cột + join)` rồi mới lấy dữ liệu, và `COUNT(DISTINCT id)`
+   * có join — đều quét/sort toàn bộ đơn của ứng viên. Ở đây:
+   *   1. lấy id của trang (không join → LIMIT/OFFSET đi theo index (applicantId, createdAt)),
+   *   2. nạp quan hệ chỉ cho ≤ `limit` id đó, rồi xếp lại đúng thứ tự trang,
+   *   3. đếm bằng COUNT thường (không join), chạy song song với bước 1.
+   */
+  private async pageWithRelations(
+    where: FindOptionsWhere<Application>,
+    sortBy: string,
+    order: "ASC" | "DESC",
+    page: number,
+    limit: number
+  ): Promise<[Application[], number]> {
+    const [idRows, total] = await Promise.all([
+      this.repo.find({
+        where,
+        select: { id: true },
+        order: { [sortBy]: order, id: order },
+        skip: getSkip(page, limit),
+        take: limit,
+      }),
+      this.repo.count({ where }),
+    ]);
+    if (idRows.length === 0) return [[], total];
+
+    const ids = idRows.map((r) => r.id);
+    const rows = await this.repo.find({
+      where: { id: In(ids) },
       relations: ["job", "job.company"],
       select: { job: JOB_LIST_SELECT },
-      order: { [sortBy]: order },
-      skip: getSkip(page, limit),
-      take: limit,
     });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return [ids.map((id) => byId.get(id)!).filter(Boolean), total];
   }
 
   async findByJobExcludingWithdrawn(jobId: string): Promise<Application[]> {
@@ -155,20 +185,23 @@ export class ApplicationRepository {
     });
   }
 
-  async findStatusMapByApplicant(
-    applicantId: string
+  /**
+   * Trạng thái đơn ứng tuyển của ứng viên cho ĐÚNG các job của trang đang trả về
+   * (bản cũ tải toàn bộ đơn của ứng viên mỗi lần xem danh sách job).
+   */
+  async findStatusMapAmong(
+    applicantId: string,
+    jobIds: string[]
   ): Promise<Record<string, string>> {
+    if (jobIds.length === 0) return {};
     const applications = await this.repo.find({
-      where: { applicantId },
+      where: { applicantId, jobId: In(jobIds) },
       select: ["jobId", "status"],
     });
-    return applications.reduce(
-      (map, app) => {
-        map[app.jobId] = app.status;
-        return map;
-      },
-      {} as Record<string, string>
-    );
+    return applications.reduce((map, app) => {
+      map[app.jobId] = app.status;
+      return map;
+    }, {} as Record<string, string>);
   }
 }
 

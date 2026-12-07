@@ -31,6 +31,7 @@ import {
   verifyResetToken,
 } from "../controllers/auth.controller";
 import upload from "../middlewares/upload.middleware";
+import { requireTrustedOrigin } from "../middlewares/trusted-origin.middleware";
 import { ROUTES } from "../constants/routes";
 
 const router = Router();
@@ -44,7 +45,12 @@ router.post(
 
 router.post(ROUTES.AUTH.LOGIN, authLimiter, validate(loginSchema), login);
 
-router.post(ROUTES.AUTH.REFRESH_TOKEN, refreshTokenLimiter, refreshToken);
+router.post(
+  ROUTES.AUTH.REFRESH_TOKEN,
+  requireTrustedOrigin,
+  refreshTokenLimiter,
+  refreshToken
+);
 
 router.post(
   ROUTES.AUTH.UPLOAD_IMAGE_PUBLIC,
@@ -74,9 +80,9 @@ router.get(
 );
 
 router.get(ROUTES.AUTH.ME, protect, getMe);
-router.post(ROUTES.AUTH.LOGOUT, protect, logout);
+router.post(ROUTES.AUTH.LOGOUT, requireTrustedOrigin, protect, logout);
 
-router.post(ROUTES.AUTH.LOGOUT_ALL, protect, logoutAll);
+router.post(ROUTES.AUTH.LOGOUT_ALL, requireTrustedOrigin, protect, logoutAll);
 
 router.get(ROUTES.AUTH.SESSIONS, protect, getActiveSessions);
 

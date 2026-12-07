@@ -24,6 +24,7 @@ process.env.DB_DATABASE ??= "openapi";
 
 import fs from "fs";
 import path from "path";
+import { isDeepStrictEqual } from "util";
 
 const OUT = path.resolve(__dirname, "../docs/openapi/openapi.json");
 const checkOnly = process.argv.includes("--check");
@@ -57,25 +58,47 @@ const main = async (): Promise<number> => {
     0
   );
 
+  // So sánh theo NỘI DUNG JSON, không theo văn bản: Prettier/editor có thể viết lại file cho gọn
+  // (mảng trên một dòng, CRLF…) mà không đổi nghĩa. So văn bản sẽ làm CI đỏ oan; so cấu trúc
+  // (isDeepStrictEqual không phụ thuộc thứ tự khoá, khoảng trắng hay kiểu xuống dòng) thì không.
+  const readCurrent = (): unknown => {
+    if (!fs.existsSync(OUT)) return undefined;
+    try {
+      return JSON.parse(fs.readFileSync(OUT, "utf8"));
+    } catch {
+      return undefined; // file hỏng/không phải JSON → coi như lỗi thời
+    }
+  };
+  const upToDate = isDeepStrictEqual(
+    readCurrent(),
+    JSON.parse(JSON.stringify(document))
+  );
+
   if (checkOnly) {
-    const current = fs.existsSync(OUT)
-      ? fs.readFileSync(OUT, "utf8").replace(/\r\n/g, "\n")
-      : "";
-    if (current !== next) {
+    if (!upToDate) {
       console.error(
         "docs/openapi/openapi.json is outdated — run `npm run openapi:generate` and then commit."
       );
       failed = true;
     }
   } else if (!failed) {
-    fs.mkdirSync(path.dirname(OUT), { recursive: true });
-    fs.writeFileSync(OUT, next);
+    if (upToDate) {
+      // Không ghi đè: giữ nguyên định dạng mà người dùng/Prettier đã áp dụng, tránh diff vô nghĩa.
+      console.log(
+        "docs/openapi/openapi.json không đổi về nội dung (giữ nguyên định dạng hiện có)."
+      );
+    } else {
+      fs.mkdirSync(path.dirname(OUT), { recursive: true });
+      fs.writeFileSync(OUT, next);
+    }
   }
 
   console.log(
     failed
       ? "✖ OpenAPI: FAILED"
-      : `✔ OpenAPI OK — ${ops} operations, ${Object.keys(document.components.schemas).length} schemas`
+      : `✔ OpenAPI OK — ${ops} operations, ${
+          Object.keys(document.components.schemas).length
+        } schemas`
   );
   return failed ? 1 : 0;
 };

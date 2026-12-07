@@ -190,30 +190,91 @@ export class JobRepository {
     return qb;
   }
 
-  async search(
+  /**
+   * Cột dài chỉ cần ở trang chi tiết. Chế độ `summary` (opt-in, `?summary=true`) bỏ chúng khỏi
+   * danh sách: đo thực tế, ghi socket + serialize chiếm ~37% CPU của Node khi tải cao, phần lớn
+   * là body của danh sách job (mô tả + yêu cầu ≈ 2,3KB/job). Danh sách tạm thời không có hai
+   * trường này; mặc định (không có tham số) vẫn trả đầy đủ để không phá hợp đồng cũ.
+   */
+  private static readonly LONG_TEXT_COLUMNS = new Set([
+    "description",
+    "requirement",
+  ]);
+
+  private summaryColumns(): string[] {
+    return this.repo.metadata.columns
+      .map((c) => c.propertyName)
+      .filter((name) => !JobRepository.LONG_TEXT_COLUMNS.has(name))
+      .map((name) => `job.${name}`);
+  }
+
+  /**
+   * Trang dữ liệu cho tìm kiếm job (xem `search` về lý do dùng offset/limit + tie-breaker).
+   */
+  async searchItems(
     filters: JobFilters,
-    { page, limit, sortBy, order }: PaginationOptions
-  ): Promise<[Job[], number]> {
-    const qb = this.repo
+    { page, limit, sortBy, order }: PaginationOptions,
+    options: { summary?: boolean } = {}
+  ): Promise<Job[]> {
+    const skillList = this.normalizeSkills(filters.skills);
+
+    const listQb = this.repo
       .createQueryBuilder("job")
-      .leftJoinAndSelect("job.company", "company")
-      .leftJoinAndSelect("company.employer", "employer")
+      // Chỉ join company (đủ cho card danh sách). Bản cũ còn join thêm
+      // company.employer rồi .select() không lấy cột nào của nó → join users vô ích.
+      .leftJoin("job.company", "company")
       .select([
-        "job",
+        ...(options.summary ? this.summaryColumns() : ["job"]),
         "company.id",
         "company.name",
         "company.logo",
         "company.industry",
         "company.size",
       ]);
+    this.applyFilters(listQb, filters);
+    if (skillList.length > 0) this.applySkillFilter(listQb, skillList);
+    return listQb
+      .orderBy(`job.${sortBy}`, order)
+      .addOrderBy("job.id", "ASC")
+      .offset(getSkip(page, limit))
+      .limit(limit)
+      .getMany();
+  }
 
-    this.applyFilters(qb, filters);
-
+  /** Tổng số job khớp bộ lọc: COUNT(*) trên `jobs`, không join, không COUNT(DISTINCT). */
+  async countMatching(filters: JobFilters): Promise<number> {
     const skillList = this.normalizeSkills(filters.skills);
-    if (skillList.length > 0) this.applySkillFilter(qb, skillList);
+    const countQb = this.repo
+      .createQueryBuilder("job")
+      .select("COUNT(*)", "cnt");
+    this.applyFilters(countQb, filters);
+    if (skillList.length > 0) this.applySkillFilter(countQb, skillList);
+    const row = await countQb.getRawOne<{ cnt: string }>();
+    return Number(row?.cnt ?? 0);
+  }
 
-    qb.orderBy(`job.${sortBy}`, order).skip(getSkip(page, limit)).take(limit);
-    return qb.getManyAndCount();
+  /**
+   * Danh sách + tổng số cho trang tìm kiếm job.
+   *
+   * Hai thay đổi so với bản dùng `skip/take` + `getManyAndCount()` (đo trên 60k job,
+   * xem docs/performance.md):
+   *  1. `skip/take` kèm join khiến TypeORM chạy `SELECT DISTINCT … FROM (SELECT <mọi cột,
+   *     gồm description/requirement> …)` rồi mới lấy dữ liệu — DISTINCT + sort trên toàn bộ
+   *     hàng rộng (~165ms/lần). Join duy nhất là company (ManyToOne, không nhân dòng) nên
+   *     `offset/limit` trực tiếp là đúng và đi theo index `IDX_jobs_open_created_id`.
+   *     `id` là tie-breaker để phân trang ổn định khi trùng giá trị sort.
+   *  2. Đếm bằng `COUNT(*)` trên `jobs`, không join company và không `COUNT(DISTINCT id)`
+   *     (cần sort toàn bộ id) — chạy song song với query lấy dữ liệu.
+   */
+  async search(
+    filters: JobFilters,
+    pagination: PaginationOptions,
+    options: { summary?: boolean } = {}
+  ): Promise<[Job[], number]> {
+    return Promise.all([
+      this.searchItems(filters, pagination, options),
+      this.countMatching(filters),
+    ]);
   }
 }
 

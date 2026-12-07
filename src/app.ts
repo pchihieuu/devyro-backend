@@ -13,7 +13,15 @@ import { API_PREFIX, ROUTES } from "./constants/routes";
 import helmet from "helmet";
 import { config } from "./config/env.config";
 import cookieParser from "cookie-parser";
-import { recordMountBase, setupMetrics } from "./middlewares/metrics.middleware";
+import {
+  recordMountBase,
+  setupMetrics,
+} from "./middlewares/metrics.middleware";
+import { AppDataSource } from "./config/database.config";
+import { redisClient } from "./config/redis.config";
+import { mqService } from "./services/message-queue.service";
+import { lifecycle } from "./lifecycle";
+import { getAllowedOrigins } from "./utils/origins.util";
 
 const app: Express = express();
 
@@ -57,9 +65,7 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      const allowedOrigins = Array.isArray(config.cors.origin)
-        ? config.cors.origin
-        : [config.cors.origin];
+      const allowedOrigins = getAllowedOrigins();
 
       if (!origin) return callback(null, true);
 
@@ -83,16 +89,65 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+// Body JSON/form nhỏ gọn: upload file đi qua multer (multipart, tối đa 5MB), không
+// qua đây. 10mb cho mọi route là bề mặt DoS (parse JSON lớn chặn event loop).
+const BODY_LIMIT = process.env.BODY_LIMIT || "1mb";
+app.use(express.json({ limit: BODY_LIMIT }));
+app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(cookieParser());
-app.set("trust proxy", 1);
+// Số "hop" proxy đứng trước app (Nginx=1; Cloudflare+Nginx=2). Đặt sai thì req.ip
+// (và mọi rate limit theo IP) sai. Hỗ trợ: số | true/false | danh sách CIDR.
+const parseTrustProxy = (
+  raw: string | undefined
+): boolean | number | string => {
+  if (raw === undefined || raw.trim() === "") return 1;
+  if (/^\d+$/.test(raw.trim())) return Number(raw);
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return raw;
+};
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
 
+// Liveness: process còn sống (không phụ thuộc DB/Redis/MQ — tránh restart oan).
 app.get("/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
-// Global limiter cho toàn bộ /api/v1/*. Key theo user id (fallback IP) và
+// Readiness: sẵn sàng nhận traffic? Kiểm tra DB + Redis + RabbitMQ, 503 khi đang
+// shutdown. Chỉ trả trạng thái tổng, không lộ chi tiết hạ tầng.
+const withTimeout = <T>(p: Promise<T>, ms = 2000): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      }
+    );
+  });
+
+app.get("/health/ready", async (_req, res) => {
+  if (lifecycle.shuttingDown) {
+    res.status(503).json({ status: "shutting_down" });
+    return;
+  }
+  const checks = await Promise.allSettled([
+    withTimeout(AppDataSource.query("SELECT 1")),
+    withTimeout(redisClient.ping()),
+    mqService.isConnected()
+      ? Promise.resolve()
+      : Promise.reject(new Error("mq not connected")),
+  ]);
+  const ok = checks.every((c) => c.status === "fulfilled");
+  res.status(ok ? 200 : 503).json({ status: ok ? "ok" : "degraded" });
+});
+
+// Global limiter cho toàn bộ /api/v1/*. Key theo IP (Redis store; limiter theo user
+// nằm trong `protect`) và
 // bỏ qua các route polling nhẹ — xem chi tiết & lý do trong
 // rateLimiter.middleware.ts. Mount sau health check (uptime monitor không
 // bị throttle) và trước các route cụ thể, nên các limiter chặt hơn

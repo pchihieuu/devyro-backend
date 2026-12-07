@@ -6,6 +6,7 @@ import {
 } from "../services/access-token-auth.service";
 import { ApiResponse } from "../utils/api-response";
 import { HTTP_STATUS } from "../constants/httpStatus";
+import { userLimiter } from "./rateLimiter.middleware";
 
 const hasBearer = (header: string | undefined): header is string =>
   !!header && header.startsWith("Bearer");
@@ -27,10 +28,15 @@ export const protect = async (
   }
 
   try {
-    const { user, payload } = await authenticateAccessToken(header.split(" ")[1]);
+    const { user, payload } = await authenticateAccessToken(
+      header.split(" ")[1]
+    );
     req.tokenPayload = payload; // để logout controller tái dùng
     req.user = user;
-    next();
+    // Rate limit theo user ĐÃ XÁC THỰC (thay cho việc decode JWT không verify
+    // ở limiter global). Lỗi đi qua next(err) như mọi lỗi khác.
+    userLimiter(req, res, next);
+    return;
   } catch (error) {
     if (error instanceof AuthRejection) {
       ApiResponse.error(res, HTTP_STATUS.UNAUTHORIZED, error.message, {
@@ -72,7 +78,9 @@ export const optionalAuth = async (
   if (!hasBearer(header)) return next();
 
   try {
-    const { user, payload } = await authenticateAccessToken(header.split(" ")[1]);
+    const { user, payload } = await authenticateAccessToken(
+      header.split(" ")[1]
+    );
     req.tokenPayload = payload;
     req.user = user;
   } catch {

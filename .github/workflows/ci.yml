@@ -12,17 +12,61 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Build
+        run: npm run build
       - name: OpenAPI contract
-        run: |
-          npm run openapi:generate
-          git --no-pager diff --stat -- docs/openapi/openapi.json
-          git --no-pager diff -- docs/openapi/openapi.json | head -80
-          git diff --quiet -- docs/openapi/openapi.json || { echo "::error::openapi.json differs from generated output"; exit 1; }
+        # So NỘI DUNG JSON với spec sinh ra từ code, không so văn bản: Prettier/editor có thể viết lại
+        # định dạng file (mảng một dòng, CRLF…) mà không đổi nghĩa; so văn bản sẽ làm CI đỏ oan.
+        run: npm run openapi:check
+
+  integration:
+    # `npm run verify`: migration sạch + không lệch schema + test hành vi trên Postgres/Redis thật
+    # (RabbitMQ được giả lập trong suite mq-reconnect nên không cần service).
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: job_portal_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d job_portal_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE: job_portal_test # verify chỉ chạy trên DB tên kết thúc bằng _test
+      DB_SSL: "false"
+      REDIS_URL: redis://localhost:6379
+      RABBITMQ_URL: amqp://guest:guest@localhost:5672
+      JWT_SECRET: ci-access-secret-ci-access-secret-0123
+      JWT_REFRESH_SECRET: ci-refresh-secret-ci-refresh-secret-01
+      GEMINI_API_KEY: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run verify suites
+        run: npm run verify
 
   alerts:
     runs-on: ubuntu-latest
@@ -38,3 +82,54 @@ jobs:
           docker run --rm --entrypoint amtool -v "$PWD/alertmanager:/etc/alertmanager:ro" prom/alertmanager:v0.27.0 check-config /etc/alertmanager/alertmanager.yml
       - name: Validate OTel Collector config
         run: docker run --rm -v "$PWD/otel:/c:ro" otel/opentelemetry-collector-contrib:0.111.0 validate --config=/c/otel-collector.yml
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks quét cả lịch sử
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Dependency audit (production deps, high+)
+        # Chặn merge khi có lỗ hổng high/critical trong dependency chạy ở production.
+        # Mức moderate chỉ theo dõi (Dependabot), không chặn.
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --target production -t devyro-api:ci .
+      - name: Scan image (HIGH/CRITICAL có bản vá)
+        # Ghim theo commit SHA (không phải tag): tag có thể bị đổi/xoá, SHA thì không.
+        # Tag của action này có tiền tố "v" (v0.36.0) — bản "0.28.0" không tồn tại.
+        # Nâng cấp bằng Dependabot (.github/dependabot.yml) hoặc chọn tag mới rồi cập nhật SHA.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: devyro-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Validate production compose
+        run: |
+          cp .env.example .env.prod
+          docker compose --env-file .env.prod -f docker-compose.prod.yml config --quiet
+        env:
+          REDIS_PASSWORD: ci
+          RABBITMQ_USER: ci
+          RABBITMQ_PASSWORD: ci
+          METRICS_TOKEN: ci
+          DB_USERNAME: ci
+          DB_PASSWORD: ci
+          DB_DATABASE: ci
+          POSTGRES_EXPORTER_DSN: postgresql://ci:ci@db:5432/ci?sslmode=disable
+          GRAFANA_ADMIN_PASSWORD: ci

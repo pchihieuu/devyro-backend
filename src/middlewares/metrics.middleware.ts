@@ -55,11 +55,24 @@ export const recordMountBase = (
  */
 const metricsAuth = (req: Request, res: Response, next: NextFunction): void => {
   const token = process.env.METRICS_TOKEN;
+
+  if (!token) {
+    // Production mà không có token: KHÔNG mở /metrics ra internet, trừ khi chủ
+    // động cho phép (METRICS_PUBLIC=true, vd /metrics chỉ nằm trong mạng nội bộ).
+    const isProd = process.env.NODE_ENV === "production";
+    if (isProd && process.env.METRICS_PUBLIC !== "true") {
+      ApiResponse.error(res, HTTP_STATUS.UNAUTHORIZED, "Unauthorized");
+      return;
+    }
+    next();
+    return;
+  }
+
   const provided = Buffer.from(req.headers.authorization ?? "");
   const expected = Buffer.from(`Bearer ${token}`);
   if (
-    !token ||
-    (provided.length === expected.length && crypto.timingSafeEqual(provided, expected))
+    provided.length === expected.length &&
+    crypto.timingSafeEqual(provided, expected)
   ) {
     next();
     return;
@@ -107,5 +120,14 @@ export function setupMetrics(app: Express): void {
     }
   });
 
+  if (
+    process.env.NODE_ENV === "production" &&
+    !process.env.METRICS_TOKEN &&
+    process.env.METRICS_PUBLIC !== "true"
+  ) {
+    logger.warn(
+      "GET /metrics bị chặn: production cần METRICS_TOKEN (hoặc METRICS_PUBLIC=true nếu chỉ truy cập nội bộ)"
+    );
+  }
   logger.info("Prometheus metrics enabled at GET /metrics");
 }

@@ -1,5 +1,6 @@
 import {
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
@@ -43,6 +44,8 @@ export interface AIMatchingAnalysis {
   overallAssessment: string;
 }
 
+@Index("IDX_applications_applicant_created", { synchronize: false })
+@Index("IDX_applications_job_created", { synchronize: false })
 @Entity("applications")
 export class Application {
   @PrimaryGeneratedColumn("uuid")

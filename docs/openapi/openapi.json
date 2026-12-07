@@ -7984,6 +7984,7 @@
                   },
                   "fileSize": {
                     "type": "integer",
+                    "minimum": 0,
                     "exclusiveMinimum": true
                   },
                   "fileMimeType": {
@@ -8581,6 +8582,18 @@
                 {
                   "type": "string"
                 }
+              ]
+            }
+          },
+          {
+            "name": "summary",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
               ]
             }
           }

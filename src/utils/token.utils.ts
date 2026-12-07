@@ -3,6 +3,11 @@ import crypto from "crypto";
 import { JwtPayload } from "../types/express";
 import { config } from "../config/env.config";
 
+// Pin thuật toán: chỉ HS256 được ký và chấp nhận khi verify, chặn tấn công
+// đổi `alg` (none/HS384/HS512 hoặc nhầm khoá).
+const JWT_ALGORITHM = "HS256" as const;
+const VERIFY_OPTIONS = { algorithms: [JWT_ALGORITHM] };
+
 export interface TokenPayload {
   id: string;
   email: string;
@@ -34,6 +39,7 @@ export const parseExpiryToSeconds = (expiry: string): number => {
 export const generateAccessToken = (payload: TokenPayload): string => {
   const jti = crypto.randomUUID();
   return jwt.sign({ ...payload, jti }, config.jwt.secret, {
+    algorithm: JWT_ALGORITHM,
     expiresIn: config.jwt.accessExpiresIn || "15m",
   } as SignOptions);
 };
@@ -49,6 +55,7 @@ export const generateRefreshToken = (
   const expiresIn = config.jwt.refreshTokenExpiresIn || "7d";
 
   const token = jwt.sign({ ...payload, jti }, config.jwt.refreshSecret, {
+    algorithm: JWT_ALGORITHM,
     expiresIn,
   } as SignOptions);
 
@@ -68,7 +75,7 @@ export const generateTokens = (payload: TokenPayload): AuthTokens => {
 
 export const verifyAccessToken = (token: string): JwtPayload => {
   try {
-    return jwt.verify(token, config.jwt.secret) as JwtPayload;
+    return jwt.verify(token, config.jwt.secret, VERIFY_OPTIONS) as JwtPayload;
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
       throw new Error("TOKEN_EXPIRED");
@@ -79,7 +86,11 @@ export const verifyAccessToken = (token: string): JwtPayload => {
 
 export const verifyRefreshToken = (token: string): JwtPayload => {
   try {
-    return jwt.verify(token, config.jwt.refreshSecret) as JwtPayload;
+    return jwt.verify(
+      token,
+      config.jwt.refreshSecret,
+      VERIFY_OPTIONS
+    ) as JwtPayload;
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError)
       throw new Error("REFRESH_TOKEN_EXPIRED");

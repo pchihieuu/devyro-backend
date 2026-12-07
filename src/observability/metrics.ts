@@ -92,6 +92,12 @@ export const mqPublish = new Counter({
   labelNames: ["result"] as const,
 });
 
+export const cacheEvents = new Counter({
+  name: `${P}cache_events_total`,
+  help: "Cache ứng dụng (cache-aside): hit | miss | coalesced | bypass | error",
+  labelNames: ["namespace", "result"] as const,
+});
+
 export const authEvents = new Counter({
   name: `${P}auth_events_total`,
   help: "Sự kiện xác thực: register | login_success | login_failed | refresh_failed",

@@ -7,6 +7,7 @@ import { asyncHandler } from "../utils/asyncHandler";
 import { ApiResponse } from "../utils/api-response";
 import { BadRequestError, UnauthorizedError } from "../utils/errors";
 import { config } from "../config/env.config";
+import { audit, maskEmail } from "../utils/audit.util";
 
 /**
  * Get device info from request
@@ -19,11 +20,9 @@ const getDeviceInfo = (req: Request): string => {
  * Get IP address from request
  */
 const getIpAddress = (req: Request): string => {
-  return (
-    (req.headers["x-forwarded-for"] as string)?.split(",")[0] ||
-    req.socket.remoteAddress ||
-    "Unknown IP"
-  );
+  // req.ip đã được Express xử lý theo `trust proxy`; không đọc thẳng
+  // X-Forwarded-For vì client tự đặt được giá trị đó.
+  return req.ip || req.socket.remoteAddress || "Unknown IP";
 };
 
 /**
@@ -90,9 +89,19 @@ export const login = asyncHandler(
 
       const { refreshToken, ...userData } = result;
 
+      audit("auth.login", {
+        actorId: (userData as { id?: string }).id,
+        ip: ipAddress,
+        meta: { email: maskEmail(req.body?.email) },
+      });
       ApiResponse.ok(res, userData, "Login successful");
     } catch (error) {
       clearRefreshTokenCookie(res);
+      audit("auth.login", {
+        outcome: "failure",
+        ip: ipAddress,
+        meta: { email: maskEmail(req.body?.email) },
+      });
       throw error;
     }
   }
@@ -155,6 +164,7 @@ export const logoutAll = asyncHandler(
     }
 
     await authService.logoutAll(req.user.id);
+    audit("auth.logout_all", { actorId: req.user.id, ip: getIpAddress(req) });
 
     clearRefreshTokenCookie(res);
 
@@ -286,6 +296,7 @@ export const resetPassword = asyncHandler(
     const { token, newPassword } = req.body;
 
     await authService.resetPassword({ token, newPassword });
+    audit("auth.reset_password", { ip: getIpAddress(req) });
 
     ApiResponse.message(
       res,
