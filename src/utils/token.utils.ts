@@ -86,7 +86,11 @@ export const verifyAccessToken = (token: string): JwtPayload => {
 
 export const verifyRefreshToken = (token: string): JwtPayload => {
   try {
-    return jwt.verify(token, config.jwt.refreshSecret, VERIFY_OPTIONS) as JwtPayload;
+    return jwt.verify(
+      token,
+      config.jwt.refreshSecret,
+      VERIFY_OPTIONS
+    ) as JwtPayload;
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError)
       throw new Error("REFRESH_TOKEN_EXPIRED");

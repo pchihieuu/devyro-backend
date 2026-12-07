@@ -196,7 +196,10 @@ export class JobRepository {
    * là body của danh sách job (mô tả + yêu cầu ≈ 2,3KB/job). Danh sách tạm thời không có hai
    * trường này; mặc định (không có tham số) vẫn trả đầy đủ để không phá hợp đồng cũ.
    */
-  private static readonly LONG_TEXT_COLUMNS = new Set(["description", "requirement"]);
+  private static readonly LONG_TEXT_COLUMNS = new Set([
+    "description",
+    "requirement",
+  ]);
 
   private summaryColumns(): string[] {
     return this.repo.metadata.columns
@@ -241,7 +244,9 @@ export class JobRepository {
   /** Tổng số job khớp bộ lọc: COUNT(*) trên `jobs`, không join, không COUNT(DISTINCT). */
   async countMatching(filters: JobFilters): Promise<number> {
     const skillList = this.normalizeSkills(filters.skills);
-    const countQb = this.repo.createQueryBuilder("job").select("COUNT(*)", "cnt");
+    const countQb = this.repo
+      .createQueryBuilder("job")
+      .select("COUNT(*)", "cnt");
     this.applyFilters(countQb, filters);
     if (skillList.length > 0) this.applySkillFilter(countQb, skillList);
     const row = await countQb.getRawOne<{ cnt: string }>();

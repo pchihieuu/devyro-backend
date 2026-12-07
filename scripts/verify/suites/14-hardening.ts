@@ -25,7 +25,7 @@ const runMw = (mw: (...a: any[]) => void, req: Partial<Request>): unknown => {
     called = true;
     err = e;
   });
-  return called ? (err ?? null) : "not-called";
+  return called ? err ?? null : "not-called";
 };
 
 export const run: SuiteFn = async (t) => {
@@ -45,7 +45,7 @@ export const run: SuiteFn = async (t) => {
   t.eq(detectFileType(Buffer.alloc(0)), null, "buffer rỗng → null");
 
   const file = (buffer: Buffer, mimetype: string) =>
-    ({ file: { buffer, mimetype } }) as unknown as Partial<Request>;
+    ({ file: { buffer, mimetype } } as unknown as Partial<Request>);
   t.eq(
     runMw(verifyFileSignature, file(PNG, "image/png")),
     null,
@@ -85,7 +85,7 @@ export const run: SuiteFn = async (t) => {
   );
   const allowed = parseOrigins(config.cors.origin)[0];
   const req = (method: string, headers: Record<string, string>) =>
-    ({ method, headers }) as unknown as Partial<Request>;
+    ({ method, headers } as unknown as Partial<Request>);
   t.eq(
     runMw(requireTrustedOrigin, req("POST", { origin: allowed })),
     null,
@@ -144,7 +144,9 @@ export const run: SuiteFn = async (t) => {
     (e) => (e as Error).message === "TOKEN_INVALID",
     "token HS512 (cùng secret) bị từ chối vì đã pin HS256"
   );
-  const none = `${Buffer.from('{"alg":"none","typ":"JWT"}').toString("base64url")}.${Buffer.from(JSON.stringify(base)).toString("base64url")}.`;
+  const none = `${Buffer.from('{"alg":"none","typ":"JWT"}').toString(
+    "base64url"
+  )}.${Buffer.from(JSON.stringify(base)).toString("base64url")}.`;
   await t.rejects(
     async () => verifyAccessToken(none),
     (e) => (e as Error).message === "TOKEN_INVALID",

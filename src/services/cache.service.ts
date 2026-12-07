@@ -27,13 +27,18 @@ const EPOCH_MEMO_MS = 2_000;
 const BREAKER_THRESHOLD = 3;
 const BREAKER_OPEN_MS = 10_000;
 
-const opTimeoutMs = (): number => Number(process.env.CACHE_OP_TIMEOUT_MS) || 150;
+const opTimeoutMs = (): number =>
+  Number(process.env.CACHE_OP_TIMEOUT_MS) || 150;
 
 /** JSON ổn định: sắp xếp khoá object (mảng giữ nguyên thứ tự) để cùng nội dung → cùng key. */
 export const stableStringify = (value: unknown): string =>
   JSON.stringify(value, (_k, v) =>
     v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)))
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : 1
+          )
+        )
       : v
   );
 
@@ -50,7 +55,10 @@ export class CacheService {
 
   private withTimeout<T>(promise: Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("cache op timeout")), opTimeoutMs());
+      const timer = setTimeout(
+        () => reject(new Error("cache op timeout")),
+        opTimeoutMs()
+      );
       promise.then(
         (v) => {
           clearTimeout(timer);
@@ -74,9 +82,12 @@ export class CacheService {
     if (this.failures >= BREAKER_THRESHOLD) {
       this.failures = 0;
       this.openUntil = Date.now() + BREAKER_OPEN_MS;
-      logger.warn(`[cache] Redis lỗi liên tiếp, bỏ qua cache ${BREAKER_OPEN_MS / 1000}s`, {
-        error: error instanceof Error ? error.message : String(error),
-      });
+      logger.warn(
+        `[cache] Redis lỗi liên tiếp, bỏ qua cache ${BREAKER_OPEN_MS / 1000}s`,
+        {
+          error: error instanceof Error ? error.message : String(error),
+        }
+      );
     }
   }
 
@@ -87,7 +98,9 @@ export class CacheService {
   private async epoch(namespace: string): Promise<string> {
     const memo = this.epochs.get(namespace);
     if (memo && Date.now() - memo.at < EPOCH_MEMO_MS) return memo.value;
-    const value = (await this.withTimeout(this.redis.get(`${PREFIX}epoch:${namespace}`))) ?? "0";
+    const value =
+      (await this.withTimeout(this.redis.get(`${PREFIX}epoch:${namespace}`))) ??
+      "0";
     this.epochs.set(namespace, { value, at: Date.now() });
     return value;
   }
@@ -106,7 +119,9 @@ export class CacheService {
     let key: string;
     try {
       const epoch = await this.epoch(namespace);
-      const digest = createHash("sha1").update(stableStringify(keyParts) ?? "").digest("hex");
+      const digest = createHash("sha1")
+        .update(stableStringify(keyParts) ?? "")
+        .digest("hex");
       key = `${PREFIX}${namespace}:${epoch}:${digest}`;
       const raw = await this.withTimeout(this.redis.get(key));
       this.recordSuccess();
@@ -140,10 +155,18 @@ export class CacheService {
     return promise;
   }
 
-  private async store(namespace: string, key: string, value: unknown, ttlSeconds: number): Promise<void> {
+  private async store(
+    namespace: string,
+    key: string,
+    value: unknown,
+    ttlSeconds: number
+  ): Promise<void> {
     const payload = JSON.stringify(value);
     if (payload === undefined) return;
-    const jittered = Math.max(1, Math.round(ttlSeconds * (0.9 + Math.random() * 0.2)));
+    const jittered = Math.max(
+      1,
+      Math.round(ttlSeconds * (0.9 + Math.random() * 0.2))
+    );
     try {
       await this.withTimeout(this.redis.set(key, payload, "EX", jittered));
       this.recordSuccess();
@@ -159,7 +182,9 @@ export class CacheService {
   async invalidate(namespace: string): Promise<void> {
     if (!this.enabled) return;
     try {
-      const next = await this.withTimeout(this.redis.incr(`${PREFIX}epoch:${namespace}`));
+      const next = await this.withTimeout(
+        this.redis.incr(`${PREFIX}epoch:${namespace}`)
+      );
       this.epochs.set(namespace, { value: String(next), at: Date.now() });
     } catch (error) {
       this.epochs.delete(namespace);

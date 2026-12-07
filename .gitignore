@@ -43,3 +43,5 @@ alertmanager/secrets/*
 prometheus/secrets/*
 !prometheus/secrets/.gitkeep
 .env.prod
+k6/results/*
+!k6/results/.gitkeep

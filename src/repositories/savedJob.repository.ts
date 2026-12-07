@@ -73,7 +73,10 @@ export class SavedJobRepository {
    * isSaved hàng loạt cho ĐÚNG các job của trang đang trả về (tránh N+1 query findOneActive từng
    * job, và tránh tải toàn bộ job đã lưu của người dùng — số đó tăng theo lịch sử người dùng).
    */
-  async findSavedJobIdsAmong(jobseekerId: string, jobIds: string[]): Promise<string[]> {
+  async findSavedJobIdsAmong(
+    jobseekerId: string,
+    jobIds: string[]
+  ): Promise<string[]> {
     if (jobIds.length === 0) return [];
     const savedJobs = await this.repo.find({
       where: { jobseekerId, jobId: In(jobIds) },

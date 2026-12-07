@@ -249,10 +249,10 @@ export const buildOpenApiDocument = (
     const security: Json[] | undefined = spec.usesRefreshCookie
       ? [{ refreshCookie: [] }]
       : route.auth === "required"
-        ? [{ bearerAuth: [] }]
-        : route.auth === "optional"
-          ? [{}, { bearerAuth: [] }]
-          : [];
+      ? [{ bearerAuth: [] }]
+      : route.auth === "optional"
+      ? [{}, { bearerAuth: [] }]
+      : [];
 
     const roleNote = spec.roles ? `\n\n**Role:** ${spec.roles.join(", ")}` : "";
     const limiterNote = route.rateLimited.length

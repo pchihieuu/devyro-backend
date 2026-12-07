@@ -11,7 +11,8 @@ import { requestStore } from "../observability/als";
 const correlation = winston.format((info) => {
   const store = requestStore.getStore();
   const span = trace.getActiveSpan()?.spanContext();
-  if (store?.requestId && info.requestId === undefined) info.requestId = store.requestId;
+  if (store?.requestId && info.requestId === undefined)
+    info.requestId = store.requestId;
   if (span && info.traceId === undefined) {
     info.traceId = span.traceId;
     info.spanId = span.spanId;

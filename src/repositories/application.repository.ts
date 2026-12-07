@@ -198,13 +198,10 @@ export class ApplicationRepository {
       where: { applicantId, jobId: In(jobIds) },
       select: ["jobId", "status"],
     });
-    return applications.reduce(
-      (map, app) => {
-        map[app.jobId] = app.status;
-        return map;
-      },
-      {} as Record<string, string>
-    );
+    return applications.reduce((map, app) => {
+      map[app.jobId] = app.status;
+      return map;
+    }, {} as Record<string, string>);
   }
 }
 

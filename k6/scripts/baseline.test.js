@@ -176,7 +176,9 @@ function ensureLogin(role) {
   )
     return session.token;
   const n = role === "employer" ? rnd(EMPLOYERS) : rnd(SEEKERS);
-  const email = `loadtest-${role === "employer" ? "employer" : "seeker"}-${n}@loadtest.dev`;
+  const email = `loadtest-${
+    role === "employer" ? "employer" : "seeker"
+  }-${n}@loadtest.dev`;
   const res = http.post(
     `${API}/auth/login`,
     JSON.stringify({ email, password: PASSWORD }),
@@ -251,7 +253,11 @@ export function browse(data) {
     if (Math.random() < 0.5) {
       get(
         "jobs_filter",
-        `/jobs?page=1&limit=10&category=${encodeURIComponent(pickOne(CATEGORIES))}&type=${encodeURIComponent(pickOne(TYPES))}&level=${pickOne(LEVELS)}&location=${encodeURIComponent(pickOne(LOCATIONS))}${SUMMARY}`
+        `/jobs?page=1&limit=10&category=${encodeURIComponent(
+          pickOne(CATEGORIES)
+        )}&type=${encodeURIComponent(pickOne(TYPES))}&level=${pickOne(
+          LEVELS
+        )}&location=${encodeURIComponent(pickOne(LOCATIONS))}${SUMMARY}`
       );
       think(1, 2);
     }
@@ -392,14 +398,18 @@ export function handleSummary(data) {
     `# Baseline ${PROFILE} — ${new Date().toISOString()}\n\n` +
     `- BASE_URL: ${BASE}  | PEAK VUs: ${PEAK}  | THINK: ${THINK}\n` +
     `- Tổng request: ${reqs.count}  (${reqs.rate.toFixed(1)} req/s)\n` +
-    `- Latency toàn cục: p50 ${f(all.med)}ms · p95 ${f(all["p(95)"])}ms · p99 ${f(all["p(99)"])}ms · max ${f(all.max)}ms\n` +
+    `- Latency toàn cục: p50 ${f(all.med)}ms · p95 ${f(
+      all["p(95)"]
+    )}ms · p99 ${f(all["p(99)"])}ms · max ${f(all.max)}ms\n` +
     `- Tỷ lệ lỗi (4xx/5xx không mong đợi): ${failed.toFixed(3)}%\n\n`;
   const table =
     "| Endpoint | Requests | p50 (ms) | p95 (ms) | p99 (ms) | Mục tiêu p95 | Lỗi % | Đạt |\n|---|---:|---:|---:|---:|---:|---:|:--:|\n" +
     rows
       .map(
         (r) =>
-          `| ${r.name} | ${r.count} | ${f(r.p50)} | ${f(r.p95)} | ${f(r.p99)} | ${r.target} | ${r.fail.toFixed(2)} | ${r.ok ? "✅" : "❌"} |`
+          `| ${r.name} | ${r.count} | ${f(r.p50)} | ${f(r.p95)} | ${f(
+            r.p99
+          )} | ${r.target} | ${r.fail.toFixed(2)} | ${r.ok ? "✅" : "❌"} |`
       )
       .join("\n") +
     "\n";
@@ -412,7 +422,13 @@ export function handleSummary(data) {
     rows
       .map(
         (r) =>
-          `${r.ok ? "PASS" : "FAIL"} ${pad(r.name, 20)} n=${pad(r.count, 6)} p50=${pad(f(r.p50), 5)} p95=${pad(f(r.p95), 5)} p99=${pad(f(r.p99), 5)} target<${r.target}  err=${r.fail.toFixed(2)}%`
+          `${r.ok ? "PASS" : "FAIL"} ${pad(r.name, 20)} n=${pad(
+            r.count,
+            6
+          )} p50=${pad(f(r.p50), 5)} p95=${pad(f(r.p95), 5)} p99=${pad(
+            f(r.p99),
+            5
+          )} target<${r.target}  err=${r.fail.toFixed(2)}%`
       )
       .join("\n") +
     "\n";

@@ -110,30 +110,32 @@ export class AnalyticsRepository {
     companyId: string,
     take: number
   ): Promise<RecentApplication[]> {
-    return this.applicationRepo
-      .createQueryBuilder("app")
-      .innerJoin("app.job", "job")
-      .leftJoin("app.applicant", "applicant")
-      .select([
-        "app.id",
-        "app.status",
-        "app.updatedAt",
-        "app.createdAt",
-        "job.id",
-        "job.title",
-        "applicant.id",
-        "applicant.name",
-        "applicant.email",
-        "applicant.avatar",
-      ])
-      .where("job.companyId = :companyId", { companyId })
-      .orderBy("app.createdAt", "DESC")
-      .addOrderBy("app.id", "DESC") // tie-breaker: thứ tự ổn định khi trùng createdAt
-      // `.limit()` thay vì `.take()`: job/applicant đều là ManyToOne (không nhân
-      // dòng) nên LIMIT trực tiếp là đúng. `.take()` + join khiến TypeORM chạy 2
-      // query (SELECT DISTINCT id … rồi SELECT … WHERE id IN …).
-      .limit(take)
-      .getMany() as Promise<RecentApplication[]>;
+    return (
+      this.applicationRepo
+        .createQueryBuilder("app")
+        .innerJoin("app.job", "job")
+        .leftJoin("app.applicant", "applicant")
+        .select([
+          "app.id",
+          "app.status",
+          "app.updatedAt",
+          "app.createdAt",
+          "job.id",
+          "job.title",
+          "applicant.id",
+          "applicant.name",
+          "applicant.email",
+          "applicant.avatar",
+        ])
+        .where("job.companyId = :companyId", { companyId })
+        .orderBy("app.createdAt", "DESC")
+        .addOrderBy("app.id", "DESC") // tie-breaker: thứ tự ổn định khi trùng createdAt
+        // `.limit()` thay vì `.take()`: job/applicant đều là ManyToOne (không nhân
+        // dòng) nên LIMIT trực tiếp là đúng. `.take()` + join khiến TypeORM chạy 2
+        // query (SELECT DISTINCT id … rồi SELECT … WHERE id IN …).
+        .limit(take)
+        .getMany() as Promise<RecentApplication[]>
+    );
   }
 }
 

@@ -8,4 +8,5 @@ export const parseOrigins = (raw: string): string[] =>
     .filter(Boolean);
 
 /** Danh sách origin được phép — dùng chung cho HTTP CORS, Socket.IO và kiểm tra CSRF. */
-export const getAllowedOrigins = (): string[] => parseOrigins(config.cors.origin);
+export const getAllowedOrigins = (): string[] =>
+  parseOrigins(config.cors.origin);

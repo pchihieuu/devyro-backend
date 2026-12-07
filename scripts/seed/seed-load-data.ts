@@ -47,7 +47,13 @@ const SCALE = {
   blogTags: 30,
 };
 
-const required = ["DB_HOST", "DB_PORT", "DB_USERNAME", "DB_PASSWORD", "DB_DATABASE"];
+const required = [
+  "DB_HOST",
+  "DB_PORT",
+  "DB_USERNAME",
+  "DB_PASSWORD",
+  "DB_DATABASE",
+];
 const missing = required.filter((k) => !process.env[k]);
 if (missing.length) {
   console.error(`Thiếu biến môi trường: ${missing.join(", ")}`);
@@ -63,12 +69,94 @@ if (!SAFE_DB.test(process.env.DB_DATABASE as string)) {
 const pgArr = (items: string[]) =>
   `ARRAY[${items.map((s) => `'${s.replace(/'/g, "''")}'`).join(",")}]`;
 
-const LOCATIONS = pgArr(["Ho Chi Minh City", "Ha Noi", "Da Nang", "Can Tho", "Hai Phong", "Remote", "Binh Duong", "Hue"]);
-const SKILLS = pgArr(["javascript", "typescript", "react", "node.js", "express", "postgresql", "redis", "docker", "aws", "java", "spring", "python", "django", "go", "kubernetes", "rabbitmq", "graphql", "vue", "angular", "sql", "mongodb", "git", "ci/cd", "linux", "figma", "php", "laravel", "c#", ".net", "flutter"]);
-const ROLES = pgArr(["Backend Developer", "Frontend Developer", "Full-stack Developer", "DevOps Engineer", "Data Engineer", "QA Engineer", "Mobile Developer", "Product Designer", "Engineering Manager", "Machine Learning Engineer", "Security Engineer", "Business Analyst"]);
-const TECH = pgArr(["React", "Node.js", "Java", "Python", "Go", ".NET", "PHP", "Flutter", "AWS", "Kubernetes"]);
-const CATEGORIES = pgArr(["Software Development", "Data & AI", "DevOps & Cloud", "QA & Testing", "Design", "Product & Management", "Security", "Mobile"]);
-const INDUSTRIES = pgArr(["Software", "Fintech", "E-commerce", "Gaming", "Outsourcing", "Telecom", "Education", "Healthcare"]);
+const LOCATIONS = pgArr([
+  "Ho Chi Minh City",
+  "Ha Noi",
+  "Da Nang",
+  "Can Tho",
+  "Hai Phong",
+  "Remote",
+  "Binh Duong",
+  "Hue",
+]);
+const SKILLS = pgArr([
+  "javascript",
+  "typescript",
+  "react",
+  "node.js",
+  "express",
+  "postgresql",
+  "redis",
+  "docker",
+  "aws",
+  "java",
+  "spring",
+  "python",
+  "django",
+  "go",
+  "kubernetes",
+  "rabbitmq",
+  "graphql",
+  "vue",
+  "angular",
+  "sql",
+  "mongodb",
+  "git",
+  "ci/cd",
+  "linux",
+  "figma",
+  "php",
+  "laravel",
+  "c#",
+  ".net",
+  "flutter",
+]);
+const ROLES = pgArr([
+  "Backend Developer",
+  "Frontend Developer",
+  "Full-stack Developer",
+  "DevOps Engineer",
+  "Data Engineer",
+  "QA Engineer",
+  "Mobile Developer",
+  "Product Designer",
+  "Engineering Manager",
+  "Machine Learning Engineer",
+  "Security Engineer",
+  "Business Analyst",
+]);
+const TECH = pgArr([
+  "React",
+  "Node.js",
+  "Java",
+  "Python",
+  "Go",
+  ".NET",
+  "PHP",
+  "Flutter",
+  "AWS",
+  "Kubernetes",
+]);
+const CATEGORIES = pgArr([
+  "Software Development",
+  "Data & AI",
+  "DevOps & Cloud",
+  "QA & Testing",
+  "Design",
+  "Product & Management",
+  "Security",
+  "Mobile",
+]);
+const INDUSTRIES = pgArr([
+  "Software",
+  "Fintech",
+  "E-commerce",
+  "Gaming",
+  "Outsourcing",
+  "Telecom",
+  "Education",
+  "Healthcare",
+]);
 const SIZES = pgArr(["1-10", "11-50", "51-200", "201-500", "500+"]);
 
 // Chọn 1 phần tử ngẫu nhiên (1-based) từ mảng pool.
@@ -95,16 +183,27 @@ async function main() {
   const q = async (label: string, sql: string, params: unknown[] = []) => {
     const t0 = Date.now();
     const res = await client.query(sql, params);
-    console.log(`  ✓ ${label.padEnd(34)} ${String(res.rowCount ?? 0).padStart(8)} dòng  (${Date.now() - t0}ms)`);
+    console.log(
+      `  ✓ ${label.padEnd(34)} ${String(res.rowCount ?? 0).padStart(
+        8
+      )} dòng  (${Date.now() - t0}ms)`
+    );
   };
 
   const [{ db }] = (await client.query("SELECT current_database() AS db")).rows;
-  if (!SAFE_DB.test(db)) throw new Error(`Database thực tế "${db}" không an toàn`);
+  if (!SAFE_DB.test(db))
+    throw new Error(`Database thực tế "${db}" không an toàn`);
   console.log(`Seed vào ${db} — scale=${scale}`, SCALE);
 
-  const existing = (await client.query(`SELECT count(*)::int AS c FROM users WHERE email LIKE '%@loadtest.dev'`)).rows[0].c;
+  const existing = (
+    await client.query(
+      `SELECT count(*)::int AS c FROM users WHERE email LIKE '%@loadtest.dev'`
+    )
+  ).rows[0].c;
   if (existing > 0 && !flag("reset")) {
-    console.error(`Đã có ${existing} user loadtest. Dùng --reset để xoá và seed lại.`);
+    console.error(
+      `Đã có ${existing} user loadtest. Dùng --reset để xoá và seed lại.`
+    );
     process.exit(1);
   }
   if (flag("reset")) {
@@ -120,12 +219,19 @@ async function main() {
   const hash = await bcrypt.hash(PASSWORD, 10); // cùng cost với PasswordUtils
 
   console.log("Users & companies");
-  await q("admin", `INSERT INTO users (name,email,password,role,username) VALUES ('Load Admin','loadtest-admin@loadtest.dev',$1,'admin','lt_admin')`, [hash]);
+  await q(
+    "admin",
+    `INSERT INTO users (name,email,password,role,username) VALUES ('Load Admin','loadtest-admin@loadtest.dev',$1,'admin','lt_admin')`,
+    [hash]
+  );
   await q(
     "employers",
     `INSERT INTO users (name,email,password,role,username,title,location,"createdAt")
      SELECT 'Employer '||g, 'loadtest-employer-'||g||'@loadtest.dev', $1, 'employer', 'lt_emp_'||g,
-            'Hiring Manager', ${pick(LOCATIONS, "g")}, now() - random()*interval '400 days'
+            'Hiring Manager', ${pick(
+              LOCATIONS,
+              "g"
+            )}, now() - random()*interval '400 days'
      FROM generate_series(1,${SCALE.employers}) g`,
     [hash]
   );
@@ -134,7 +240,10 @@ async function main() {
     `INSERT INTO users (name,email,password,role,username,title,location,skills,resume,bio,"workPreference","createdAt")
      SELECT 'Seeker '||g, 'loadtest-seeker-'||g||'@loadtest.dev', $1, 'jobseeker', 'lt_seeker_'||g,
             ${pick(ROLES, "g")}, ${pick(LOCATIONS, "g")},
-            ARRAY[${pick(SKILLS, "g")}, ${pick(SKILLS, "g")}, ${pick(SKILLS, "g")}, ${pick(SKILLS, "g")}],
+            ARRAY[${pick(SKILLS, "g")}, ${pick(SKILLS, "g")}, ${pick(
+      SKILLS,
+      "g"
+    )}, ${pick(SKILLS, "g")}],
             'https://res.cloudinary.example/loadtest/resume-'||g||'.pdf',
             '${PARAGRAPH.replace(/'/g, "''")}',
             (ARRAY['remote','onsite','hybrid'])[1 + (g % 3)]::users_workpreference_enum,
@@ -145,16 +254,26 @@ async function main() {
   await q(
     "companies",
     `INSERT INTO companies (name,description,industry,size,address,website,"foundedYear","employerId","createdAt")
-     SELECT 'LoadTest Tech '||u.rn, '${PARAGRAPH.repeat(2).replace(/'/g, "''")}',
-            ${pick(INDUSTRIES, "u.rn")}, ${pick(SIZES, "u.rn")}, ${pick(LOCATIONS, "u.rn")},
+     SELECT 'LoadTest Tech '||u.rn, '${PARAGRAPH.repeat(2).replace(
+       /'/g,
+       "''"
+     )}',
+            ${pick(INDUSTRIES, "u.rn")}, ${pick(SIZES, "u.rn")}, ${pick(
+      LOCATIONS,
+      "u.rn"
+    )},
             'https://company'||u.rn||'.example.com', (1995 + (u.rn % 28))::text, u.id, u."createdAt"
      FROM (SELECT id, "createdAt", row_number() OVER (ORDER BY email) rn FROM users WHERE role='employer' AND email LIKE 'loadtest-employer-%') u`
   );
 
   // Bảng tạm đánh số 1..N để join nhanh theo chỉ số
-  await client.query(`CREATE TEMP TABLE _lt_company AS SELECT row_number() OVER (ORDER BY id)::int rn, id FROM companies`);
+  await client.query(
+    `CREATE TEMP TABLE _lt_company AS SELECT row_number() OVER (ORDER BY id)::int rn, id FROM companies`
+  );
   await client.query(`CREATE UNIQUE INDEX ON _lt_company(rn)`);
-  await client.query(`CREATE TEMP TABLE _lt_seeker AS SELECT row_number() OVER (ORDER BY id)::int rn, id FROM users WHERE role='jobseeker'`);
+  await client.query(
+    `CREATE TEMP TABLE _lt_seeker AS SELECT row_number() OVER (ORDER BY id)::int rn, id FROM users WHERE role='jobseeker'`
+  );
   await client.query(`CREATE UNIQUE INDEX ON _lt_seeker(rn)`);
 
   console.log("Jobs");
@@ -162,7 +281,10 @@ async function main() {
     "jobs",
     `INSERT INTO jobs (title,description,requirement,location,category,type,"salaryMin","salaryMax","isClosed","createdAt","updatedAt","companyId",level,skills)
      SELECT ${pick(TECH, "g")}||' '||${pick(ROLES, "g")},
-            repeat('${PARAGRAPH.replace(/'/g, "''")}', 6), repeat('${REQUIREMENT.replace(/'/g, "''")}', 4),
+            repeat('${PARAGRAPH.replace(
+              /'/g,
+              "''"
+            )}', 6), repeat('${REQUIREMENT.replace(/'/g, "''")}', 4),
             ${pick(LOCATIONS, "g")}, ${pick(CATEGORIES, "g")},
             (ARRAY['Full-time','Part-time','Contract','Internship','Freelance','Remote','Hybrid'])[1 + (g % 7)]::jobs_type_enum,
             sal.mn, sal.mn + 500 + floor(random()*2500)::int,
@@ -170,14 +292,20 @@ async function main() {
             ts, ts,
             c.id,
             (ARRAY['Intern','Fresher','Junior','Middle','Senior','Lead'])[1 + (g % 6)]::jobs_level_enum,
-            ARRAY[${pick(SKILLS, "g")}, ${pick(SKILLS, "g")}, ${pick(SKILLS, "g")}]
+            ARRAY[${pick(SKILLS, "g")}, ${pick(SKILLS, "g")}, ${pick(
+      SKILLS,
+      "g"
+    )}]
      FROM generate_series(1,${SCALE.jobs}) g
      CROSS JOIN LATERAL (SELECT 500 + floor(random()*2500)::int AS mn, now() - random()*interval '180 days' AS ts) sal
      JOIN _lt_company c ON c.rn = 1 + (g % ${SCALE.employers})`
   );
-  await client.query(`CREATE TEMP TABLE _lt_job AS SELECT row_number() OVER (ORDER BY id)::int rn, id, "createdAt" FROM jobs`);
+  await client.query(
+    `CREATE TEMP TABLE _lt_job AS SELECT row_number() OVER (ORDER BY id)::int rn, id, "createdAt" FROM jobs`
+  );
   await client.query(`CREATE UNIQUE INDEX ON _lt_job(rn)`);
-  const jobCount = (await client.query("SELECT count(*)::int c FROM _lt_job")).rows[0].c;
+  const jobCount = (await client.query("SELECT count(*)::int c FROM _lt_job"))
+    .rows[0].c;
 
   console.log("Applications / saved jobs / notifications");
   await q(
@@ -205,7 +333,10 @@ async function main() {
   await q(
     "notifications",
     `INSERT INTO notifications (title,message,type,"isRead","userId","createdAt","updatedAt")
-     SELECT 'Notification '||g, 'Your application status was updated. ${PARAGRAPH.slice(0, 60)}',
+     SELECT 'Notification '||g, 'Your application status was updated. ${PARAGRAPH.slice(
+       0,
+       60
+     )}',
             (ARRAY['application_status_updated','job_applied','job_saved'])[1 + (g % 3)]::notifications_type_enum,
             random() < 0.6, s.id, ts, ts
      FROM generate_series(1,${SCALE.notifications}) g
@@ -214,18 +345,32 @@ async function main() {
   );
 
   console.log("Blog");
-  await q("blog_categories", `INSERT INTO blog_categories (name,slug,type,"isActive")
-     SELECT 'Category '||g, 'category-'||g, (CASE WHEN g <= 3 THEN 'portal_news' ELSE 'industry_news' END)::blog_categories_type_enum, true FROM generate_series(1,6) g`);
-  await q("blog_tags", `INSERT INTO blog_tags (name,slug) SELECT 'Tag '||g, 'tag-'||g FROM generate_series(1,${SCALE.blogTags}) g`);
+  await q(
+    "blog_categories",
+    `INSERT INTO blog_categories (name,slug,type,"isActive")
+     SELECT 'Category '||g, 'category-'||g, (CASE WHEN g <= 3 THEN 'portal_news' ELSE 'industry_news' END)::blog_categories_type_enum, true FROM generate_series(1,6) g`
+  );
+  await q(
+    "blog_tags",
+    `INSERT INTO blog_tags (name,slug) SELECT 'Tag '||g, 'tag-'||g FROM generate_series(1,${SCALE.blogTags}) g`
+  );
   await q(
     "blog_posts",
     `INSERT INTO blog_posts (title,slug,excerpt,content,status,"viewCount","publishedAt","authorId","categoryId","createdAt","updatedAt")
-     SELECT ${pick(TECH, "g")}||' tips and news #'||g, 'post-'||g, 'Short summary of post '||g||'. ${PARAGRAPH.slice(0, 80)}',
+     SELECT ${pick(
+       TECH,
+       "g"
+     )}||' tips and news #'||g, 'post-'||g, 'Short summary of post '||g||'. ${PARAGRAPH.slice(
+      0,
+      80
+    )}',
             repeat('${PARAGRAPH.replace(/'/g, "''")}', 12),
             (CASE WHEN random() < 0.9 THEN 'published' WHEN random() < 0.8 THEN 'draft' ELSE 'archived' END)::blog_posts_status_enum,
             floor(random()*5000)::int, ts, (SELECT id FROM users WHERE email='loadtest-admin@loadtest.dev'),
             (SELECT id FROM blog_categories ORDER BY slug OFFSET (g % 6) LIMIT 1), ts, ts
-     FROM generate_series(1,${SCALE.blogPosts}) g CROSS JOIN LATERAL (SELECT now() - random()*interval '365 days' AS ts) t`
+     FROM generate_series(1,${
+       SCALE.blogPosts
+     }) g CROSS JOIN LATERAL (SELECT now() - random()*interval '365 days' AS ts) t`
   );
   await q(
     "blog_post_tags",
@@ -251,7 +396,9 @@ async function main() {
     FROM pg_stat_user_tables WHERE relname IN ('users','companies','jobs','applications','saved_jobs','notifications','blog_posts')
     ORDER BY pg_total_relation_size(relid) DESC`);
   console.table(sizes.rows);
-  console.log(`Xong. Đăng nhập thử: loadtest-seeker-1@loadtest.dev / ${PASSWORD}`);
+  console.log(
+    `Xong. Đăng nhập thử: loadtest-seeker-1@loadtest.dev / ${PASSWORD}`
+  );
   await client.end();
 }
 

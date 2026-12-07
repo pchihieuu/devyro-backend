@@ -239,7 +239,9 @@ export class WebSocketService {
     const room = `user:${userId}`;
     const socketsInRoom = this.io.sockets.adapter.rooms.get(room);
     console.log(
-      `[sendToUser] event=${event} userId=${userId} sockets=${socketsInRoom?.size ?? 0}`
+      `[sendToUser] event=${event} userId=${userId} sockets=${
+        socketsInRoom?.size ?? 0
+      }`
     );
     this.io.to(room).emit(event, data);
   }
@@ -252,7 +254,9 @@ export class WebSocketService {
     const room = `group:${groupId}`;
     const sockets = this.io.sockets.adapter.rooms.get(room);
     console.log(
-      `[sendToGroup] event=${event} groupId=${groupId} sockets_in_room=${sockets?.size ?? 0}`
+      `[sendToGroup] event=${event} groupId=${groupId} sockets_in_room=${
+        sockets?.size ?? 0
+      }`
     );
     this.io.to(room).emit(event, data);
   }

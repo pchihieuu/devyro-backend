@@ -50,8 +50,8 @@ export const verifyFileSignature: RequestHandler = (
   const files: Express.Multer.File[] = req.file
     ? [req.file]
     : Array.isArray(req.files)
-      ? req.files
-      : Object.values(req.files ?? {}).flat();
+    ? req.files
+    : Object.values(req.files ?? {}).flat();
 
   for (const file of files) {
     const detected = detectFileType(file.buffer);

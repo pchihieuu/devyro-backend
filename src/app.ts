@@ -13,7 +13,10 @@ import { API_PREFIX, ROUTES } from "./constants/routes";
 import helmet from "helmet";
 import { config } from "./config/env.config";
 import cookieParser from "cookie-parser";
-import { recordMountBase, setupMetrics } from "./middlewares/metrics.middleware";
+import {
+  recordMountBase,
+  setupMetrics,
+} from "./middlewares/metrics.middleware";
 import { AppDataSource } from "./config/database.config";
 import { redisClient } from "./config/redis.config";
 import { mqService } from "./services/message-queue.service";
@@ -94,7 +97,9 @@ app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(cookieParser());
 // Số "hop" proxy đứng trước app (Nginx=1; Cloudflare+Nginx=2). Đặt sai thì req.ip
 // (và mọi rate limit theo IP) sai. Hỗ trợ: số | true/false | danh sách CIDR.
-const parseTrustProxy = (raw: string | undefined): boolean | number | string => {
+const parseTrustProxy = (
+  raw: string | undefined
+): boolean | number | string => {
   if (raw === undefined || raw.trim() === "") return 1;
   if (/^\d+$/.test(raw.trim())) return Number(raw);
   if (raw === "true") return true;

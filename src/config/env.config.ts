@@ -209,7 +209,10 @@ export const config: AppConfig = {
     apiKey: process.env.GEMINI_API_KEY as string,
   },
   cors: {
-    origin: process.env.CORS_ORIGIN || process.env.CLIENT_URL || "",
+    origin:
+      process.env.CORS_ORIGIN ||
+      process.env.CLIENT_URL ||
+      "https://devyro.vercel.app",
     credentials: true,
   },
   rateLimit: {

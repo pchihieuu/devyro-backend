@@ -39,7 +39,7 @@
 | 28 | Suite `pagination` (22 kiểm tra) vào `npm run verify` (nay 205 kiểm tra / 15 suite) | `scripts/verify/suites/15-pagination.ts` |
 | 29 | **Tối ưu đợt 2:** `bcrypt` native (dự phòng bcryptjs), cache Redis số đếm danh sách job (có invalidate), tra cứu `isSaved`/`applicationStatus` theo trang, `?summary=true`. Stress 250 VU: p95 563 → 121ms, 1/21 → 22/22 endpoint đạt mục tiêu | `utils/password.utils.ts`, `services/cache.service.ts`, `services/job.service.ts`, `docs/performance.md` |
 | 30 | Suite `cache-perf` (29 kiểm tra; nay 234 kiểm tra / 16 suite). Biến mới: `CACHE_ENABLED`, `CACHE_JOB_COUNT_TTL_S`, `CACHE_OP_TIMEOUT_MS` | `scripts/verify/suites/16-cache-perf.ts`, `.env*.example` |
-| 31 | **Sửa CI:** (a) `trivy-action@0.28.0` không tồn tại (tag có tiền tố `v`) → ghim commit SHA của `v0.36.0`; (b) `npm audit` fail vì 43 lỗ hổng trong dependency production → `npm audit fix` + nâng `cloudinary` 1.41→2.11 và `nodemailer` 7→10: 2 critical + 13 high → 0; thêm Dependabot | `.github/workflows/ci.yml`, `.github/dependabot.yml`, `package*.json` |
+| 31 | **Sửa CI:** (a) `trivy-action@0.28.0` không tồn tại (tag có tiền tố `v`) → ghim commit SHA `v0.36.0`; (b) `npm audit` fail vì 43 lỗ hổng → `npm audit fix` + nâng `cloudinary` 1.41→2.11, `nodemailer` 7→10; (c) Trivy chạy được và báo 41 lỗ hổng: 10 ở `multer` 1.x → nâng 2.5.0, 31 ở **npm đóng gói sẵn trong image `node`** → gỡ npm/npx/corepack/yarn khỏi image production, `migrate` gọi CLI TypeORM bằng `node`; (d) `openapi:check` so sánh **nội dung JSON** thay vì văn bản, vì Prettier viết lại `openapi.json` (mảng một dòng) làm so sánh văn bản luôn lệch; thêm Dependabot | `.github/workflows/ci.yml`, `.github/dependabot.yml`, `Dockerfile`, `docker-compose.prod.yml`, `scripts/openapi-generate.ts`, `package*.json` |
 
 ## Chính sách dependency (npm audit)
 
@@ -49,9 +49,10 @@ CI chặn khi có lỗ hổng **high/critical** trong dependency production (`np
 - **`@sentry/node` 9.x → 11.x** (kéo theo chuỗi `@opentelemetry/*`, `minimatch`): sửa cần nâng 2 major và Node ≥ 20.19. Phơi nhiễm thấp:
   lỗi OpenTelemetry là cấp phát bộ nhớ không giới hạn khi parse header `baggage` (bị chặn bởi giới hạn header 16KB của Node), `minimatch` ReDoS cần
   pattern do kẻ tấn công điều khiển (app không nhận pattern từ người dùng). Nên nâng riêng, kèm kiểm tra khởi tạo Sentry/tracing.
+- **`npm audit` và Trivy không trùng nhau:** `npm audit` không báo `multer` 1.x (10 lỗ hổng DoS) nhưng Trivy thì có, và Trivy còn quét cả npm đóng gói sẵn trong image. Giữ cả hai cổng.
 - **`node-cron` 3.x → 4.x** (qua `uuid`): lỗi chỉ xảy ra khi truyền `buf` cho `uuid` v3/v5/v6, node-cron không dùng như vậy.
 - `@types/nodemailer` đang ở 7.x trong khi `nodemailer` là 10.x (typecheck vẫn sạch); cập nhật cùng lúc khi có bản types tương ứng.
-- Node 20 đã hết vòng đời hỗ trợ (04/2026): nên chuyển Dockerfile và CI sang Node 22 LTS. Toàn bộ `verify` đã pass trên cả Node 20.20 và Node 22.
+- **Đã chuyển sang Node 22 LTS** (Dockerfile, CI, `engines`, `.node-version`) vì Node 20 hết hỗ trợ từ 04/2026 và một số dev dependency (OpenAPI) yêu cầu ≥ 22.19. Toàn bộ `verify` (234 kiểm tra) và mọi số đo hiệu năng trong `docs/performance.md` được chạy trên Node 22; `verify` cũng đã pass trên Node 20.20. Chưa chạy `docker build` thật (sandbox không có Docker).
 
 ## Thứ tự deploy đề xuất
 1. Đặt biến mới: `METRICS_TOKEN` (và file `prometheus/secrets/metrics_token` cùng giá trị), `DB_SSL`, Redis/RabbitMQ credential.

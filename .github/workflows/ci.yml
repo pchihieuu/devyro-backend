@@ -20,11 +20,9 @@ jobs:
       - name: Build
         run: npm run build
       - name: OpenAPI contract
-        run: |
-          npm run openapi:generate
-          git --no-pager diff --stat -- docs/openapi/openapi.json
-          git --no-pager diff -- docs/openapi/openapi.json | head -80
-          git diff --quiet -- docs/openapi/openapi.json || { echo "::error::openapi.json differs from generated output"; exit 1; }
+        # So NỘI DUNG JSON với spec sinh ra từ code, không so văn bản: Prettier/editor có thể viết lại
+        # định dạng file (mảng một dòng, CRLF…) mà không đổi nghĩa; so văn bản sẽ làm CI đỏ oan.
+        run: npm run openapi:check
 
   integration:
     # `npm run verify`: migration sạch + không lệch schema + test hành vi trên Postgres/Redis thật

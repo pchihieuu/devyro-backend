@@ -12,7 +12,10 @@ import {
   closeDatabase,
   initializeDatabase,
 } from "./config/database.initializer";
-import { initializeWebSocket, getWebSocketService } from "./services/websocket.service";
+import {
+  initializeWebSocket,
+  getWebSocketService,
+} from "./services/websocket.service";
 import { redisClient } from "./config/redis.config";
 import { lifecycle } from "./lifecycle";
 import { mqService } from "./services/message-queue.service";
@@ -27,7 +30,8 @@ const httpServer = createServer(app);
 
 // Nằm sau Nginx/LB (idle timeout thường 60s): keep-alive của Node phải DÀI HƠN,
 // nếu không Node đóng socket trước LB → 502 ngẫu nhiên. headersTimeout > keepAlive.
-httpServer.keepAliveTimeout = Number(process.env.KEEP_ALIVE_TIMEOUT_MS) || 65_000;
+httpServer.keepAliveTimeout =
+  Number(process.env.KEEP_ALIVE_TIMEOUT_MS) || 65_000;
 httpServer.headersTimeout = httpServer.keepAliveTimeout + 1_000;
 
 const startServer = async () => {

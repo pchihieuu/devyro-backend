@@ -28,7 +28,9 @@ export const protect = async (
   }
 
   try {
-    const { user, payload } = await authenticateAccessToken(header.split(" ")[1]);
+    const { user, payload } = await authenticateAccessToken(
+      header.split(" ")[1]
+    );
     req.tokenPayload = payload; // để logout controller tái dùng
     req.user = user;
     // Rate limit theo user ĐÃ XÁC THỰC (thay cho việc decode JWT không verify
@@ -76,7 +78,9 @@ export const optionalAuth = async (
   if (!hasBearer(header)) return next();
 
   try {
-    const { user, payload } = await authenticateAccessToken(header.split(" ")[1]);
+    const { user, payload } = await authenticateAccessToken(
+      header.split(" ")[1]
+    );
     req.tokenPayload = payload;
     req.user = user;
   } catch {

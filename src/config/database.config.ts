@@ -56,7 +56,9 @@ if (!isProduction) {
  *  - "no-verify"  : TLS nhưng KHÔNG xác thực chứng chỉ (dễ bị MITM). Mặc định khi
  *                   không đặt, để không làm hỏng deployment hiện tại.
  */
-function buildSslOptions(): boolean | { rejectUnauthorized: boolean; ca?: string } {
+function buildSslOptions():
+  | boolean
+  | { rejectUnauthorized: boolean; ca?: string } {
   const mode = (process.env.DB_SSL || "no-verify").toLowerCase();
   if (mode === "false") return false;
   if (mode === "verify") {
@@ -136,7 +138,10 @@ const productionConfig: DataSourceOptions = {
   ssl: buildSslOptions(),
   extra: {
     // Fail nhanh khi pool/DB nghẽn thay vì treo request 30s.
-    connectionTimeoutMillis: parsePositiveInt(process.env.DB_CONNECT_TIMEOUT_MS, 5_000),
+    connectionTimeoutMillis: parsePositiveInt(
+      process.env.DB_CONNECT_TIMEOUT_MS,
+      5_000
+    ),
     query_timeout: statementTimeoutMs,
     statement_timeout: statementTimeoutMs,
     // Transaction bỏ quên (vd quên commit/await treo) giữ connection + lock.

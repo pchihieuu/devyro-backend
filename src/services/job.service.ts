@@ -1,18 +1,35 @@
 import { Job } from "../entities/Job.entity";
 import { NotFoundError } from "../utils/errors";
-import { buildPaginatedResult, PaginationOptions } from "../utils/pagination.util";
+import {
+  buildPaginatedResult,
+  PaginationOptions,
+} from "../utils/pagination.util";
 import { ensureOwnership } from "../utils/authorization.util";
-import { jobRepository, JobRepository, JobFilters } from "../repositories/job.repository";
-import { savedJobRepository, SavedJobRepository } from "../repositories/savedJob.repository";
-import { applicationRepository, ApplicationRepository } from "../repositories/application.repository";
-import { companyRepository, CompanyRepository } from "../repositories/company.repository";
+import {
+  jobRepository,
+  JobRepository,
+  JobFilters,
+} from "../repositories/job.repository";
+import {
+  savedJobRepository,
+  SavedJobRepository,
+} from "../repositories/savedJob.repository";
+import {
+  applicationRepository,
+  ApplicationRepository,
+} from "../repositories/application.repository";
+import {
+  companyRepository,
+  CompanyRepository,
+} from "../repositories/company.repository";
 import { companyService } from "./company.service";
 import { JobWithExtras } from "../types/job.types";
 import { cache } from "./cache.service";
 
 /** Namespace cache cho tổng số job khớp bộ lọc; mọi thay đổi job đều invalidate. */
 export const JOBS_COUNT_NS = "jobs-count";
-const jobsCountTtl = (): number => Number(process.env.CACHE_JOB_COUNT_TTL_S) || 60;
+const jobsCountTtl = (): number =>
+  Number(process.env.CACHE_JOB_COUNT_TTL_S) || 60;
 
 export class JobService {
   constructor(
@@ -63,14 +80,21 @@ export class JobService {
         this.applicationRepo.findStatusMapAmong(userId, pageJobIds),
       ]);
       const saved = new Set(savedJobIds);
-      jobsWithExtras = jobs.map((job): JobWithExtras => ({
-        ...job,
-        isSaved: saved.has(job.id),
-        applicationStatus: statusMap[job.id] || null,
-      }));
+      jobsWithExtras = jobs.map(
+        (job): JobWithExtras => ({
+          ...job,
+          isSaved: saved.has(job.id),
+          applicationStatus: statusMap[job.id] || null,
+        })
+      );
     }
 
-    return buildPaginatedResult(jobsWithExtras, total, pagination.page, pagination.limit);
+    return buildPaginatedResult(
+      jobsWithExtras,
+      total,
+      pagination.page,
+      pagination.limit
+    );
   }
 
   async getJobsEmployer(employerId: string, pagination: PaginationOptions) {
@@ -78,7 +102,10 @@ export class JobService {
     const company = await this.companyRepo.findByEmployerId(employerId);
     if (!company) return buildPaginatedResult<Job>([], 0, page, limit);
 
-    const [jobs, total] = await this.jobRepo.findAndCountByCompany(company.id, pagination);
+    const [jobs, total] = await this.jobRepo.findAndCountByCompany(
+      company.id,
+      pagination
+    );
     return buildPaginatedResult(jobs, total, page, limit);
   }
 
@@ -101,9 +128,17 @@ export class JobService {
     return { ...job, applicationStatus, isSaved };
   }
 
-  async updateJob(jobId: string, userId: string, updates: Partial<Job>): Promise<Job> {
+  async updateJob(
+    jobId: string,
+    userId: string,
+    updates: Partial<Job>
+  ): Promise<Job> {
     const job = await this.getJobWithCompanyOrThrow(jobId);
-    ensureOwnership(job.company.employerId, userId, "Not authorized to update this job");
+    ensureOwnership(
+      job.company.employerId,
+      userId,
+      "Not authorized to update this job"
+    );
     Object.assign(job, updates);
     const saved = await this.jobRepo.save(job);
     await cache.invalidate(JOBS_COUNT_NS); // đổi title/location/... có thể đổi tập kết quả của bộ lọc
@@ -112,7 +147,11 @@ export class JobService {
 
   async deleteJob(jobId: string, userId: string): Promise<void> {
     const job = await this.getJobWithCompanyOrThrow(jobId);
-    ensureOwnership(job.company.employerId, userId, "Not authorized to delete this job");
+    ensureOwnership(
+      job.company.employerId,
+      userId,
+      "Not authorized to delete this job"
+    );
     await this.jobRepo.softDelete(jobId);
     await companyService.updateCompanyStats(job.companyId);
     await cache.invalidate(JOBS_COUNT_NS);
@@ -123,7 +162,11 @@ export class JobService {
     userId: string
   ): Promise<{ message: string; isClosed: boolean }> {
     const job = await this.getJobWithCompanyOrThrow(jobId);
-    ensureOwnership(job.company.employerId, userId, "Not authorized to modify this job");
+    ensureOwnership(
+      job.company.employerId,
+      userId,
+      "Not authorized to modify this job"
+    );
 
     job.isClosed = !job.isClosed;
     await this.jobRepo.save(job);
@@ -131,7 +174,9 @@ export class JobService {
     await cache.invalidate(JOBS_COUNT_NS);
 
     return {
-      message: job.isClosed ? "Job closed successfully" : "Job opened successfully",
+      message: job.isClosed
+        ? "Job closed successfully"
+        : "Job opened successfully",
       isClosed: job.isClosed,
     };
   }
