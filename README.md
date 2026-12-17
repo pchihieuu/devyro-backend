@@ -1,9 +1,10 @@
+<div align="center">
+
 # Devyro Backend
 
-Backend for the **Job Portal** platform (Devyro), built with **TypeScript + Express + PostgreSQL**. It covers the full hiring flow
-(companies, job postings, applications, saved jobs, notifications, blog), realtime group messaging and AI integration. It ships with
-an auto-generated API contract (OpenAPI), full observability (metrics, tracing, alerting) and a CI pipeline covering testing,
-security and performance.
+Backend for the **Job Portal** platform (Devyro), built with **TypeScript + Express + PostgreSQL**. It covers the full hiring flow (companies, job postings, applications, saved jobs, notifications, blog), realtime group messaging and AI integration. It ships with an auto-generated API contract (OpenAPI), full observability (metrics, tracing, alerting) and a CI pipeline covering testing, security and performance.
+
+</div>
 
 ![Node](https://img.shields.io/badge/node-22.x-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -45,7 +46,7 @@ security and performance.
 | Logging | Winston (JSON to stdout), Morgan |
 | Media | Cloudinary |
 | AI | `@google/generative-ai` (Gemini) |
-| Load testing | k6 (+ InfluxDB → Grafana) |
+| Load testing | k6 (InfluxDB &rArr; Grafana) |
 | CI | GitHub Actions: typecheck, build, OpenAPI check, integration tests, promtool, audit, gitleaks, Trivy |
 
 ## Architecture overview
@@ -57,7 +58,7 @@ Client ──► Nginx (TLS, WS, layer-2 rate limit)
         API (Express + Socket.IO) ──► PostgreSQL (TypeORM)
           │   │   │
           │   │   └──► Redis (cache / rate limit / session / pub-sub adapter)
-          │   └──────► Outbox ─► RabbitMQ ─► Consumer (retry queue → DLQ)
+          │   └──────► Outbox ─► RabbitMQ ─► Consumer (retry queue &rArr; DLQ)
           │
           ├──► Cloudinary (upload)   ├──► SMTP (Nodemailer)   └──► Gemini (AI)
           │
@@ -70,7 +71,7 @@ Client ──► Nginx (TLS, WS, layer-2 rate limit)
 Notable design decisions:
 
 - **Outbox pattern:** events (e.g. group chat) are written to the `outbox_events` table in the same transaction, then relayed to RabbitMQ, so nothing is lost when the broker is down.
-- **Queue-based retries:** failed messages go to `<queue>.retry` (TTL → dead-lettered back to the original queue), up to 5 attempts, then into `dead-letter.queue`.
+- **Queue-based retries:** failed messages go to `<queue>.retry` (TTL &rArr; dead-lettered back to the original queue), up to 5 attempts, then into `dead-letter.queue`.
 - **Cache-aside** for the total count of jobs matching a filter (single-flight, TTL jitter, timeout, circuit breaker): if Redis fails, correct data is still served from the DB.
 - **Idempotency:** POST endpoints that create resources support the `Idempotency-Key` header.
 - **Correlation:** every log line carries `requestId` (`X-Request-Id`), `traceId` and `spanId`.
@@ -149,7 +150,7 @@ The full list lives in `.env.example` (dev) and `.env.prod.example` (production)
 | Docs | `DOCS_ENABLED`, `DOCS_BASIC_AUTH` (`user:pass`) |
 | Observability | `METRICS_TOKEN`, `METRICS_PUBLIC`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_TRACES_SAMPLER_ARG`, Sentry DSN |
 | Logging / Realtime | `LOG_TO_FILE`, `WS_PRESENCE_BROADCAST` |
-| Config validation | `ENV_STRICT=true` → refuse to start on weak configuration in production |
+| Config validation | `ENV_STRICT=true` &rArr; refuse to start on weak configuration in production |
 
 In production the app warns when JWT secrets are short or identical, or `CORS_ORIGIN` is missing; `/metrics` stays closed unless `METRICS_TOKEN` is set.
 
@@ -176,7 +177,7 @@ In production the app warns when JWT secrets are short or identical, or `CORS_OR
 | Script | Description |
 |---|---|
 | `npm run dev` | Dev server with hot reload (`ts-node-dev`) |
-| `npm run build` / `npm start` | Compile TypeScript → `dist/` / run in production mode |
+| `npm run build` / `npm start` | Compile TypeScript &rArr; `dist/` / run in production mode |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run migration:generate \| create \| run \| revert \| show` | Manage TypeORM migrations |
 | `npm run migration:run:prod` | Run migrations from the build output (`dist/`) |
@@ -243,7 +244,7 @@ const { data } = await api.GET("/jobs", { params: { query: { page: 1, limit: 12 
 
 ### Adding / changing an endpoint
 
-1. Do the usual: validator → repository → service → controller → route (remember `validate(schema)`).
+1. Do the usual: validator &rArr; repository &rArr; service &rArr; controller &rArr; route (remember `validate(schema)`).
 2. Add one entry to the module's catalog: `"POST /jobs/:id/xxx": { summary, status?, data?, paginated?, roles?, … }`. The key is `METHOD /path`, relative to the `/api/v1` prefix, Express-style.
 3. If the response uses a new DTO: add a Zod schema in `src/openapi/schemas/*` with `.meta({ id: "DtoName" })`.
 4. Run `npm run openapi:generate` and **commit** `docs/openapi/openapi.json`.
@@ -325,7 +326,7 @@ make monitoring     # api + db + redis + rabbitmq + the whole monitoring stack (
 |---|---|
 | **Prometheus** | Scrapes `/metrics`, alert rules + recording rules (`prometheus/rules/`) |
 | **Grafana** | 4 dashboards: *API Overview*, *Data stores*, *Async*, *Node runtime* (JSON in `grafana/dashboards/`) |
-| **Alertmanager** | `critical` → Telegram immediately, `warning` → Telegram (grouped), `info` shown in Grafana only |
+| **Alertmanager** | `critical` &rArr; Telegram immediately, `warning` &rArr; Telegram (grouped), `info` shown in Grafana only |
 | **OpenTelemetry + Tempo** | Traces for HTTP, Express, SQL, Redis, RabbitMQ publish/consume, Socket.IO |
 | **Sentry** | 5xx / unexpected errors, tagged with `requestId` & `traceId` |
 | **Winston + Morgan** | JSON logs to stdout with `requestId`/`traceId`/`spanId`; structured audit log (`audit: true`) |
@@ -392,7 +393,3 @@ Notes:
 | `docs/openapi/openapi.json` | API contract (OpenAPI 3.0) |
 
 > Note: the runbook and observability documents are currently written in Vietnamese.
-
-## License
-
-Add the project's license information here.
