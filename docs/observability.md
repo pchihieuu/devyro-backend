@@ -1,5 +1,6 @@
 # Observability & Runbook
 
+
 Tài liệu vận hành cho metrics (Prometheus), dashboard (Grafana), cảnh báo (Alertmanager → Telegram), tracing (OpenTelemetry → Tempo) và error tracking (Sentry).
 
 ## 1. Kiến trúc
@@ -25,10 +26,10 @@ make monitoring            # api + db + redis + rabbitmq + toàn bộ stack giá
 
 | Thành phần            | URL                                           |
 | --------------------- | --------------------------------------------- |
-| Swagger UI            | http://localhost:5000/docs                    |
-| Grafana (admin/admin) | http://localhost:3000 → folder **Job Portal** |
-| Prometheus            | http://localhost:9090                         |
-| Alertmanager          | http://localhost:9093                         |
+| Swagger UI            | `http://localhost:5000/docs`                    |
+| Grafana (admin/admin) | `http://localhost:3000` → folder **Job Portal** |
+| Prometheus            | `http://localhost:9090`                         |
+| Alertmanager          | `http://localhost:9093`                         |
 
 Telegram: tạo bot với @BotFather → ghi token vào `alertmanager/secrets/telegram_bot_token` (1 dòng, file đã được `.gitignore`), sửa `chat_id` trong `alertmanager/alertmanager.yml`, rồi `docker compose restart alertmanager`.
 Gửi thử: `docker exec jobportal-alertmanager amtool alert add test severity=critical area=http --annotation=summary="test" --alertmanager.url=http://localhost:9093`.
@@ -92,25 +93,25 @@ Prometheus kéo (pull) `/metrics` nên cần một nơi chạy 24/7:
 
 ## 9. Catalog metric tự định nghĩa
 
-| Metric                                                       | Loại              | Label                     | Ý nghĩa                                                     |
-| ------------------------------------------------------------ | ----------------- | ------------------------- | ----------------------------------------------------------- | ------------- | ------------ | --------------- |
-| `http_request_duration_seconds`                              | histogram         | `method,path,status_code` | RED của API (`path` = route pattern, 404 → `__unmatched__`) |
-| `jobportal_http_requests_in_flight`                          | gauge             | –                         | request đang xử lý                                          |
-| `jobportal_db_query_duration_seconds`                        | histogram         | `operation`               | thời gian mỗi câu SQL                                       |
-| `jobportal_db_query_errors_total` / `_slow_queries_total`    | counter           | `operation` / –           | lỗi / chậm                                                  |
-| `jobportal_db_queries_per_request`                           | histogram         | `route`                   | số SQL mỗi request                                          |
-| `jobportal_n_plus_one_suspects_total`                        | counter           | `route`                   | nghi N+1                                                    |
-| `jobportal_redis_command_duration_seconds` / `_errors_total` | histogram/counter | `command`                 | lệnh Redis                                                  |
-| `jobportal_redis_cache_operations_total`                     | counter           | `prefix,result`           | hit/miss cache                                              |
-| `jobportal_external_call_duration_seconds`                   | histogram         | `service,result`          | Cloudinary, SMTP… (`ok                                      | error         | timeout`)    |
-| `jobportal_mq_messages_total`                                | counter           | `queue,result`            | `ok                                                         | retry         | dead`        |
-| `jobportal_mq_handler_duration_seconds`                      | histogram         | `queue`                   | thời gian consumer                                          |
-| `jobportal_mq_publish_total`                                 | counter           | `result`                  | `ok                                                         | backpressure  | not_ready    | error`          |
-| `jobportal_mq_connected`                                     | gauge             | –                         | 1 = đang kết nối                                            |
-| `jobportal_outbox_pending` / `_dead` / `_events_total`       | gauge/counter     | `topic,result`            | outbox relay                                                |
-| `jobportal_auth_events_total`                                | counter           | `event`                   | `register                                                   | login_success | login_failed | refresh_failed` |
-| `jobportal_ws_connections`                                   | gauge             | –                         | kết nối Socket.IO                                           |
-| `jobportal_app_info`                                         | gauge             | `version,node,env`        | build info                                                  |
+| Metric | Loại | Label | Ý nghĩa |
+|---|---|---|---|
+| `http_request_duration_seconds` | histogram | `method,path,status_code` | RED của API (`path` = route pattern, 404 → `__unmatched__`) |
+| `jobportal_http_requests_in_flight` | gauge | – | Request đang xử lý |
+| `jobportal_db_query_duration_seconds` | histogram | `operation` | Thời gian mỗi câu SQL |
+| `jobportal_db_query_errors_total` / `jobportal_db_slow_queries_total` | counter | `operation` / – | Lỗi truy vấn / truy vấn chậm |
+| `jobportal_db_queries_per_request` | histogram | `route` | Số SQL mỗi request |
+| `jobportal_n_plus_one_suspects_total` | counter | `route` | Nghi vấn N+1 |
+| `jobportal_redis_command_duration_seconds` / `jobportal_redis_command_errors_total` | histogram / counter | `command` | Thời gian và lỗi lệnh Redis |
+| `jobportal_redis_cache_operations_total` | counter | `prefix,result` | Cache hit/miss |
+| `jobportal_external_call_duration_seconds` | histogram | `service,result` | Thời gian gọi dịch vụ ngoài (Cloudinary, SMTP, …); kết quả: `ok`, `error`, `timeout` |
+| `jobportal_mq_messages_total` | counter | `queue,result` | Kết quả xử lý message: `ok`, `retry`, `dead` |
+| `jobportal_mq_handler_duration_seconds` | histogram | `queue` | Thời gian xử lý của consumer |
+| `jobportal_mq_publish_total` | counter | `result` | Kết quả publish: `ok`, `backpressure`, `not_ready`, `error` |
+| `jobportal_mq_connected` | gauge | – | `1` = đang kết nối |
+| `jobportal_outbox_pending` / `jobportal_outbox_dead` / `jobportal_outbox_events_total` | gauge / counter | `topic,result` | Trạng thái outbox relay |
+| `jobportal_auth_events_total` | counter | `event` | Sự kiện: `register`, `login_success`, `login_failed`, `refresh_failed` |
+| `jobportal_ws_connections` | gauge | – | Số kết nối Socket.IO |
+| `jobportal_app_info` | gauge | `version,node,env` | Thông tin build |
 
 Metric mặc định của Node có tiền tố `jobportal_` (vd `jobportal_nodejs_eventloop_lag_p99_seconds`).
 
