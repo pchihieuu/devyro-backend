@@ -6,11 +6,6 @@ Backend for the **Job Portal** platform (Devyro), built with **TypeScript + Expr
 
 </div>
 
-![Node](https://img.shields.io/badge/node-22.x-339933?logo=node.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-6BA539?logo=openapiinitiative&logoColor=white)
-
 ## Table of contents
 
 - [Tech stack](#tech-stack)
