@@ -385,6 +385,6 @@ Notes:
 | [`docs/runbook.md`](docs/runbook.md) | Release, rollback, backup & restore, infrastructure incidents |
 | [`docs/observability.md`](docs/observability.md) | Monitoring architecture, dashboards, SLOs, metric catalog, per-alert runbook |
 | [`docs/performance.md`](docs/performance.md) | Measurement methodology, baseline, optimization results, breaking point |
-| `docs/openapi/openapi.json` | API contract (OpenAPI 3.0) |
+| [`docs/openapi/openapi.json`](docs/openapi/openapi.json) | API contract (OpenAPI 3.0) |
 
 > Note: the runbook and observability documents are currently written in Vietnamese.
